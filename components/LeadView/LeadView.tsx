@@ -17,6 +17,7 @@ import {
   Pencil,
   Phone,
   RefreshCw,
+  ShoppingCart,
   Trash2,
   UserRound,
   Waypoints,
@@ -64,9 +65,7 @@ export default function LeadView({ data }: LeadViewProps) {
 
   const createdAtFormatted =
     basic.created_at_formatted ||
-    (basic.created_at
-      ? new Date(basic.created_at).toLocaleDateString()
-      : "-");
+    (basic.created_at ? new Date(basic.created_at).toLocaleDateString() : "-");
 
   const followUpDate =
     basic.next_follow_up_date_formatted ||
@@ -75,14 +74,18 @@ export default function LeadView({ data }: LeadViewProps) {
     "";
 
   const followUpTime =
-    basic.next_follow_up_time_formatted ||
-    basic.next_follow_up_time ||
-    "";
+    basic.next_follow_up_time_formatted || basic.next_follow_up_time || "";
 
   const followUpNote = basic.remarks || "";
 
   const leadProgress = data.lead_progress ?? [];
   const updateHistory: LeadUpdateHistoryItem[] = data.update_history ?? [];
+
+  const isOrderConfirmed =
+    statusName.toLowerCase().trim() === "order confirmed" ||
+    leadProgress.some(
+      (step) => step.is_current && step.slug === "order_confirmed",
+    );
 
   return (
     <div className="min-h-full bg-[#f6f8fc] pb-8">
@@ -105,11 +108,6 @@ export default function LeadView({ data }: LeadViewProps) {
                 <h1 className="truncate text-[15px] font-semibold text-[#0b1d48] lg:text-[17px]">
                   Lead Details
                 </h1>
-                {leadCode && (
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-mono font-medium text-slate-600">
-                    {leadCode}
-                  </span>
-                )}
               </div>
 
               <p className="mt-0.5 hidden text-[9px] text-slate-400 sm:block">
@@ -255,14 +253,26 @@ export default function LeadView({ data }: LeadViewProps) {
           {/* UPDATE HISTORY */}
           <LeadTimeline updateHistory={updateHistory} />
 
-          {/* UPDATE STATUS BUTTON */}
-          <Link
-            href={`/lead-view/${id}/update-status`}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
-          >
-            <Pencil size={16} />
-            Update Status
-          </Link>
+          {/* ACTION BUTTONS */}
+          <div className="space-y-2.5">
+            {isOrderConfirmed && (
+              <Link
+                href={`/orders/add?lead_id=${id}`}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.2)] transition hover:bg-blue-700 active:scale-[0.99]"
+              >
+                <ShoppingCart size={16} />
+                Create Order
+              </Link>
+            )}
+
+            <Link
+              href={`/lead-view/${id}/update-status`}
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
+            >
+              <Pencil size={16} />
+              Update Status
+            </Link>
+          </div>
         </div>
 
         {/* ====================================================
@@ -320,9 +330,19 @@ export default function LeadView({ data }: LeadViewProps) {
                 </div>
               </div>
 
+              {isOrderConfirmed && (
+                <Link
+                  href={`/orders/add?lead_id=${id}`}
+                  className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.18)] transition hover:bg-blue-700"
+                >
+                  <ShoppingCart size={14} />
+                  Create Order
+                </Link>
+              )}
+
               <Link
                 href={`/lead-view/${id}/update-status`}
-                className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]"
+                className={`${isOrderConfirmed ? "mt-2.5" : "mt-5"} flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]`}
               >
                 <Pencil size={14} />
                 Update Status
@@ -354,7 +374,9 @@ export default function LeadView({ data }: LeadViewProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-            onClick={() => !deleteLeadMutation.isPending && setShowDeleteModal(false)}
+            onClick={() =>
+              !deleteLeadMutation.isPending && setShowDeleteModal(false)
+            }
           />
 
           <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -383,7 +405,8 @@ export default function LeadView({ data }: LeadViewProps) {
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-slate-600">
-              Are you sure you want to delete lead <strong className="text-[#0b1d48]">{name}</strong> ({leadCode})?
+              Are you sure you want to delete lead{" "}
+              <strong className="text-[#0b1d48]">{name}</strong> ({leadCode})?
             </p>
 
             {deleteError && (
@@ -419,7 +442,7 @@ export default function LeadView({ data }: LeadViewProps) {
                     setDeleteError(
                       errorObj.response?.data?.message ||
                         errorObj.message ||
-                        "Failed to delete lead. Please try again."
+                        "Failed to delete lead. Please try again.",
                     );
                   }
                 }}
@@ -503,11 +526,7 @@ function LeadInformation({
         />
 
         {remarks && (
-          <InformationRow
-            icon={FileText}
-            label="Remarks"
-            value={remarks}
-          />
+          <InformationRow icon={FileText} label="Remarks" value={remarks} />
         )}
       </div>
     </section>
@@ -633,9 +652,7 @@ function NextFollowUp({
                 size={13}
                 className="mt-0.5 shrink-0 text-slate-400"
               />
-              <p className="text-[9px] leading-[1.6] text-slate-600">
-                {note}
-              </p>
+              <p className="text-[9px] leading-[1.6] text-slate-600">{note}</p>
             </div>
           </div>
         )}
@@ -689,8 +706,7 @@ function DynamicStatusProgress({
                 <div
                   className="relative z-10 flex h-[23px] w-[23px] items-center justify-center rounded-full border-2 transition"
                   style={{
-                    borderColor:
-                      completed || active ? stepColor : "#cbd5e1",
+                    borderColor: completed || active ? stepColor : "#cbd5e1",
                     backgroundColor: completed ? stepColor : "#ffffff",
                     color: completed ? "#ffffff" : stepColor,
                   }}

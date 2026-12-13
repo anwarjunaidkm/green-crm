@@ -14,6 +14,7 @@ import {
   Menu,
   Package,
   Settings,
+  ShoppingCart,
   UserRound,
   Users,
   X,
@@ -82,6 +83,12 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
     role === "super_admin"
       ? [
           {
+            label: "Orders",
+            href: "/orders",
+            icon: ShoppingCart,
+            description: "Customer orders, dispatch & payments",
+          },
+          {
             label: "Reports",
             href: "/reports",
             icon: BarChart3,
@@ -107,6 +114,12 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
           },
         ]
       : [
+          {
+            label: "Orders",
+            href: "/orders",
+            icon: ShoppingCart,
+            description: "Customer orders, dispatch & payments",
+          },
           {
             label: "Products",
             href: "/products",
