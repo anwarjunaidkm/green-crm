@@ -35,6 +35,14 @@ import type {
   ViewEmployeeDetail,
   ViewEmployeeResponse,
 } from "@/types/staff";
+import type {
+  CreateOrderPayload,
+  CreateOrderResponse,
+  OrderFiltersData,
+  OrderFiltersResponse,
+  OrderListParams,
+  OrderListResponse,
+} from "@/types/order";
 
 // ============================================================
 // LEADS API
@@ -617,5 +625,110 @@ export const deleteEmployee = async (
       data: { id: Number(id) },
     },
   );
+  return response.data;
+};
+
+// ============================================================
+// ORDERS API
+// ============================================================
+
+/**
+ * Fetch order filter options (products, order_statuses, payment_methods, payment_statuses)
+ * GET /order-filters
+ */
+export const getOrderFilters = async (): Promise<OrderFiltersData> => {
+  const response = await api.get<OrderFiltersResponse>("/order-filters");
+  if (response.data?.status && response.data?.data) {
+    return response.data.data;
+  }
+  return {
+    products: [],
+    order_statuses: [],
+    payment_methods: [],
+    payment_statuses: [],
+  };
+};
+
+/**
+ * Fetch order list with pagination, search, and filters
+ * GET /order-list?search=&order_status_id=&product_id=&payment_method=&payment_status=&page=1&per_page=15
+ */
+export const getOrderList = async (
+  params?: OrderListParams,
+): Promise<OrderListResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params?.page) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params?.per_page) {
+    queryParams.set("per_page", String(params.per_page));
+  }
+  if (params?.search !== undefined && params?.search !== null) {
+    queryParams.set("search", params.search.trim());
+  }
+  if (
+    params?.order_status_id !== undefined &&
+    params?.order_status_id !== null &&
+    params?.order_status_id !== ""
+  ) {
+    queryParams.set("order_status_id", String(params.order_status_id));
+  }
+  if (
+    params?.product_id !== undefined &&
+    params?.product_id !== null &&
+    params?.product_id !== ""
+  ) {
+    queryParams.set("product_id", String(params.product_id));
+  }
+  if (params?.payment_method) {
+    queryParams.set("payment_method", params.payment_method);
+  }
+  if (params?.payment_status) {
+    queryParams.set("payment_status", params.payment_status);
+  }
+
+  const qs = queryParams.toString();
+  const url = qs ? `/order-list?${qs}` : "/order-list";
+
+  const response = await api.get<OrderListResponse>(url);
+  return response.data;
+};
+
+/**
+ * Create a new order via backend API
+ * POST /create-order
+ */
+export const createOrder = async (
+  payload: CreateOrderPayload,
+): Promise<CreateOrderResponse> => {
+  const body: Record<string, unknown> = {
+    lead_id:
+      payload.lead_id !== undefined &&
+      payload.lead_id !== null &&
+      payload.lead_id !== ""
+        ? Number(payload.lead_id)
+        : null,
+    customer_id:
+      payload.customer_id !== undefined &&
+      payload.customer_id !== null &&
+      payload.customer_id !== ""
+        ? Number(payload.customer_id)
+        : null,
+    product_id: Number(payload.product_id),
+    quantity: Number(payload.quantity),
+    unit_price: Number(payload.unit_price),
+    discount: Number(payload.discount ?? 0),
+    total_price: Number(payload.total_price),
+    delivery_address: payload.delivery_address.trim(),
+    payment_method: payload.payment_method,
+    payment_status: payload.payment_status,
+  };
+
+  if (payload.remarks && payload.remarks.trim()) {
+    body.remarks = payload.remarks.trim();
+  }
+
+  const response = await api.post<CreateOrderResponse>("/create-order", body);
   return response.data;
 };

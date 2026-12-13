@@ -64,6 +64,28 @@ export const menuItems: MenuItem[] = [
   },
 
   // ==========================================================
+  // ORDERS
+  // ==========================================================
+  {
+    label: "Orders",
+    icon: ShoppingCart,
+    roles: ["staff", "super_admin"],
+
+    children: [
+      {
+        label: "All Orders",
+        href: "/orders",
+        roles: ["staff", "super_admin"],
+      },
+      {
+        label: "Create Order",
+        href: "/orders/add",
+        roles: ["staff", "super_admin"],
+      },
+    ],
+  },
+
+  // ==========================================================
   // CUSTOMERS
   // ==========================================================
   {
