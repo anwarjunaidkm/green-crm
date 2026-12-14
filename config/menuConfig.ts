@@ -77,11 +77,11 @@ export const menuItems: MenuItem[] = [
         href: "/orders",
         roles: ["staff", "super_admin"],
       },
-      {
-        label: "Create Order",
-        href: "/orders/add",
-        roles: ["staff", "super_admin"],
-      },
+      // {
+      //   label: "Create Order",
+      //   href: "/orders/add",
+      //   roles: ["staff", "super_admin"],
+      // },
     ],
   },
 

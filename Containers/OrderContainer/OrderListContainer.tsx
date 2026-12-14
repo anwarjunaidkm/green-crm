@@ -188,13 +188,13 @@ export default function OrderListContainer() {
               />
             </button>
 
-            <Link
+            {/* <Link
               href="/orders/add"
               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#176b32] px-3 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#125727] active:scale-[0.99] lg:h-10 lg:gap-2 lg:rounded-xl lg:px-4 lg:text-xs"
             >
               <Plus size={14} className="lg:h-4 lg:w-4" />
               Create Order
-            </Link>
+            </Link> */}
           </div>
         </div>
 
@@ -630,7 +630,10 @@ export default function OrderListContainer() {
 
                     <div className="mt-2.5 grid grid-cols-2 gap-1.5 border-t border-slate-100 pt-2.5 text-[9px]">
                       <div className="flex items-center gap-1 text-slate-700">
-                        <Package size={11} className="shrink-0 text-slate-400" />
+                        <Package
+                          size={11}
+                          className="shrink-0 text-slate-400"
+                        />
                         <span className="truncate font-medium">
                           {order.product} × {order.quantity}
                         </span>
