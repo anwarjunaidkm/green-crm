@@ -17,10 +17,15 @@ import type {
 import type {
   CreateProductPayload,
   CreateProductResponse,
+  DeleteProductResponse,
   ProductFiltersData,
   ProductFiltersResponse,
   ProductListParams,
   ProductListResponse,
+  UpdateProductPayload,
+  UpdateProductResponse,
+  ViewProductDetail,
+  ViewProductResponse,
 } from "@/types/product";
 import type {
   CreateEmployeePayload,
@@ -408,8 +413,88 @@ export const createProduct = async (
   return response.data;
 };
 
-export const deleteProduct = async (id: string | number) => {
-  const response = await api.delete(`/products/${id}`);
+/**
+ * View product details directly from API
+ * POST /view-product with body { "id": id }
+ */
+export const viewProduct = async (
+  id: number | string,
+): Promise<ViewProductDetail> => {
+  const response = await api.post<ViewProductResponse>("/view-product", {
+    id: Number(id),
+  });
+  if (response.data?.status && response.data?.data) {
+    return response.data.data;
+  }
+  throw new Error(response.data?.message || "Failed to load product details.");
+};
+
+/**
+ * Update an existing product via backend API
+ * PUT /update-product
+ */
+export const updateProduct = async (
+  payload: UpdateProductPayload,
+): Promise<UpdateProductResponse> => {
+  const body: Record<string, unknown> = {
+    id: Number(payload.id),
+    name: payload.name.trim(),
+    item_code: payload.item_code.trim(),
+    selling_price: Number(payload.selling_price),
+    status: Number(payload.status),
+  };
+
+  if (
+    payload.category_id !== undefined &&
+    payload.category_id !== "" &&
+    payload.category_id !== null
+  ) {
+    body.category_id = Number(payload.category_id);
+  } else {
+    body.category_id = null;
+  }
+
+  if (
+    payload.unit_id !== undefined &&
+    payload.unit_id !== "" &&
+    payload.unit_id !== null
+  ) {
+    body.unit_id = Number(payload.unit_id);
+  } else {
+    body.unit_id = null;
+  }
+
+  if (payload.mrp !== undefined && payload.mrp !== "" && payload.mrp !== null) {
+    body.mrp = Number(payload.mrp);
+  } else {
+    body.mrp = null;
+  }
+
+  if (payload.initial_stock !== undefined && payload.initial_stock !== "") {
+    body.initial_stock = Number(payload.initial_stock);
+  }
+
+  if (payload.description !== undefined) {
+    body.description = payload.description.trim();
+  }
+
+  const response = await api.put<UpdateProductResponse>(
+    "/update-product",
+    body,
+  );
+  return response.data;
+};
+
+/**
+ * Delete a product via backend API
+ * DELETE /delete-product with body { "id": id }
+ */
+export const deleteProduct = async (
+  id: string | number,
+): Promise<DeleteProductResponse> => {
+  const response = await api.delete<DeleteProductResponse>("/delete-product", {
+    data: { id: Number(id) },
+  });
   return response.data;
 };
 
