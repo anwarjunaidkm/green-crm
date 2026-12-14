@@ -13,10 +13,15 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Trash2,
   X,
 } from "lucide-react";
 
-import { useProductFilters, useProductList } from "@/hooks/useProducts";
+import {
+  useDeleteProduct,
+  useProductFilters,
+  useProductList,
+} from "@/hooks/useProducts";
 import type { ProductListItem } from "@/types/product";
 
 const PER_PAGE = 10;
@@ -44,6 +49,10 @@ function formatPrice(val?: number | string | null): string {
 }
 
 export default function ProductList() {
+  const deleteProductMutation = useDeleteProduct();
+  const [productToDelete, setProductToDelete] =
+    useState<ProductListItem | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -390,9 +399,9 @@ export default function ProductList() {
                         {formatDate(dateStr)}
                       </td>
 
-                      {/* ACTIONS: JUST EDIT BUTTON */}
+                      {/* ACTIONS: EDIT & DELETE */}
                       <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end">
+                        <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/products/${prod.id}/edit`}
                             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-emerald-50 hover:text-[#176b32]"
@@ -400,6 +409,18 @@ export default function ProductList() {
                           >
                             <Pencil size={15} />
                           </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeleteError("");
+                              setProductToDelete(prod);
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                            title="Delete Product"
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -477,14 +498,28 @@ export default function ProductList() {
                       Stock: <strong>{stockCount}</strong> {unitName}
                     </span>
 
-                    {/* ACTION: JUST EDIT BUTTON */}
-                    <Link
-                      href={`/products/${prod.id}/edit`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-[#176b32]"
-                      title="Edit Product"
-                    >
-                      <Pencil size={14} />
-                    </Link>
+                    {/* ACTIONS: EDIT & DELETE */}
+                    <div className="flex items-center gap-1">
+                      <Link
+                        href={`/products/${prod.id}/edit`}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-emerald-50 hover:text-[#176b32]"
+                        title="Edit Product"
+                      >
+                        <Pencil size={14} />
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteError("");
+                          setProductToDelete(prod);
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600"
+                        title="Delete Product"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -541,6 +576,105 @@ export default function ProductList() {
           </div>
         )}
       </div>
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {productToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+            onClick={() =>
+              !deleteProductMutation.isPending && setProductToDelete(null)
+            }
+          />
+
+          <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <button
+              type="button"
+              onClick={() => setProductToDelete(null)}
+              disabled={deleteProductMutation.isPending}
+              className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                <AlertTriangle size={22} />
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-[#0b1d48]">
+                  Delete Product
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  This action is permanent and cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs leading-relaxed text-slate-600">
+              Are you sure you want to delete product{" "}
+              <strong className="text-[#0b1d48]">{productToDelete.name}</strong>
+              {productToDelete.item_code || productToDelete.sku
+                ? ` (${productToDelete.item_code || productToDelete.sku})`
+                : ""}
+              ?
+            </p>
+
+            {deleteError && (
+              <p className="mt-3 rounded-lg bg-red-50 p-2.5 text-xs text-red-600">
+                {deleteError}
+              </p>
+            )}
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={deleteProductMutation.isPending}
+                onClick={() => setProductToDelete(null)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={deleteProductMutation.isPending}
+                onClick={async () => {
+                  try {
+                    setDeleteError("");
+                    await deleteProductMutation.mutateAsync(productToDelete.id);
+                    setProductToDelete(null);
+                  } catch (err: unknown) {
+                    const errorObj = err as {
+                      response?: { data?: { message?: string } };
+                      message?: string;
+                    };
+                    setDeleteError(
+                      errorObj.response?.data?.message ||
+                        errorObj.message ||
+                        "Failed to delete product. Please try again.",
+                    );
+                  }
+                }}
+                className="flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.99] disabled:opacity-50"
+              >
+                {deleteProductMutation.isPending ? (
+                  <>
+                    <RefreshCw size={13} className="animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={13} />
+                    Delete Product
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

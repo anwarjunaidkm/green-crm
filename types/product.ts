@@ -122,6 +122,73 @@ export interface CreateProductResponse {
 }
 
 // ============================================================
+// VIEW PRODUCT API RESPONSE
+// ============================================================
+
+export interface ViewProductDetail {
+  id: number | string;
+  name: string;
+  item_code?: string;
+  sku?: string;
+  category?: string | null;
+  category_name?: string | null;
+  category_id?: number | string | null;
+  unit?: string | null;
+  unit_name?: string | null;
+  unit_id?: number | string | null;
+  selling_price?: number | string | null;
+  price?: number | string | null;
+  mrp?: number | string | null;
+  initial_stock?: number | string | null;
+  stock?: number | string | null;
+  status: number | string;
+  status_text?: string;
+  description?: string | null;
+  created_at?: string | null;
+}
+
+export interface ViewProductResponse {
+  status: boolean;
+  message: string;
+  data: ViewProductDetail;
+}
+
+// ============================================================
+// UPDATE PRODUCT API PAYLOAD & RESPONSE
+// ============================================================
+
+export interface UpdateProductPayload {
+  id: number | string;
+  name: string;
+  item_code: string;
+  category_id?: number | string | null;
+  unit_id?: number | string | null;
+  selling_price: number | string;
+  mrp?: number | string | null;
+  initial_stock?: number | string;
+  description?: string;
+  status: number | string;
+}
+
+export interface UpdateProductResponse {
+  status: boolean;
+  success?: boolean;
+  message: string;
+  data?: any;
+  errors?: Record<string, string[]>;
+}
+
+// ============================================================
+// DELETE PRODUCT API RESPONSE
+// ============================================================
+
+export interface DeleteProductResponse {
+  status: boolean;
+  message: string;
+  data?: any;
+}
+
+// ============================================================
 // LOCAL CRM PRODUCT MODEL
 // ============================================================
 

@@ -6,7 +6,9 @@ import {
   getProducts,
   getProductList,
   getProductById,
+  viewProduct,
   createProduct,
+  updateProduct,
   deleteProduct,
 } from "@/services/apiService";
 import type {
@@ -14,6 +16,8 @@ import type {
   ProductFiltersData,
   ProductListParams,
   ProductListResponse,
+  UpdateProductPayload,
+  ViewProductDetail,
 } from "@/types/product";
 
 // ============================================================
@@ -25,6 +29,8 @@ export const productKeys = {
   filters: ["product-filters"] as const,
   lists: () => [...productKeys.all, "list"] as const,
   detail: (id: string | number) => [...productKeys.all, id.toString()] as const,
+  view: (id: string | number) =>
+    [...productKeys.all, "view", id.toString()] as const,
 };
 
 // ============================================================
@@ -76,6 +82,15 @@ export function useProduct(id: string | number) {
   });
 }
 
+// 3.1 View product details via POST /view-product
+export function useViewProduct(id: string | number) {
+  return useQuery<ViewProductDetail>({
+    queryKey: productKeys.view(id),
+    queryFn: () => viewProduct(id),
+    enabled: !!id,
+  });
+}
+
 // 4. Create product
 export function useCreateProduct() {
   const queryClient = useQueryClient();
@@ -88,14 +103,32 @@ export function useCreateProduct() {
   });
 }
 
-// 5. Delete product
+// 5. Update product
+export function useUpdateProduct() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateProductPayload) => updateProduct(payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: productKeys.all });
+      if (variables?.id) {
+        queryClient.invalidateQueries({
+          queryKey: productKeys.view(variables.id),
+        });
+      }
+    },
+  });
+}
+
+// 6. Delete product
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: string | number) => deleteProduct(id),
-    onSuccess: () => {
+    onSuccess: (_, deletedId) => {
       queryClient.invalidateQueries({ queryKey: productKeys.all });
+      queryClient.removeQueries({ queryKey: productKeys.view(deletedId) });
     },
   });
 }
