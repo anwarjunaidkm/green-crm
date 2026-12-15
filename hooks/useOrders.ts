@@ -3,14 +3,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createOrder,
+  deleteOrder,
   getOrderFilters,
   getOrderList,
+  updateOrder,
+  viewOrder,
 } from "@/services/apiService";
 import type {
   CreateOrderPayload,
   OrderFiltersData,
   OrderListParams,
   OrderListResponse,
+  UpdateOrderPayload,
+  ViewOrderData,
 } from "@/types/order";
 
 export const orderKeys = {
@@ -18,6 +23,8 @@ export const orderKeys = {
   filters: ["order-filters"] as const,
   lists: () => [...orderKeys.all, "list"] as const,
   list: (params: OrderListParams) => [...orderKeys.lists(), params] as const,
+  view: (id: string | number) =>
+    [...orderKeys.all, "view", id.toString()] as const,
 };
 
 export function useOrderFilters() {
@@ -37,6 +44,14 @@ export function useOrderList(params: OrderListParams) {
   });
 }
 
+export function useViewOrder(id: string | number) {
+  return useQuery<ViewOrderData>({
+    queryKey: orderKeys.view(id),
+    queryFn: () => viewOrder(id),
+    enabled: !!id,
+  });
+}
+
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
@@ -44,6 +59,34 @@ export function useCreateOrder() {
     mutationFn: (payload: CreateOrderPayload) => createOrder(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: orderKeys.all });
+    },
+  });
+}
+
+export function useUpdateOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateOrderPayload) => updateOrder(payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      if (variables?.id) {
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.view(variables.id),
+        });
+      }
+    },
+  });
+}
+
+export function useDeleteOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string | number) => deleteOrder(id),
+    onSuccess: (_, deletedId) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      queryClient.removeQueries({ queryKey: orderKeys.view(deletedId) });
     },
   });
 }
