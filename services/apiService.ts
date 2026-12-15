@@ -43,10 +43,15 @@ import type {
 import type {
   CreateOrderPayload,
   CreateOrderResponse,
+  DeleteOrderResponse,
   OrderFiltersData,
   OrderFiltersResponse,
   OrderListParams,
   OrderListResponse,
+  UpdateOrderPayload,
+  UpdateOrderResponse,
+  ViewOrderData,
+  ViewOrderResponse,
 } from "@/types/order";
 
 // ============================================================
@@ -815,5 +820,58 @@ export const createOrder = async (
   }
 
   const response = await api.post<CreateOrderResponse>("/create-order", body);
+  return response.data;
+};
+
+/**
+ * Fetch order details by ID
+ * GET /view-order?id=:id
+ */
+export const viewOrder = async (
+  id: string | number,
+): Promise<ViewOrderData> => {
+  const response = await api.get<ViewOrderResponse>(`/view-order?id=${id}`);
+  if (response.data?.status && response.data?.data) {
+    return response.data.data;
+  }
+  throw new Error(response.data?.message || "Failed to load order details.");
+};
+
+/**
+ * Update an existing order via backend API
+ * PUT /update-order
+ */
+export const updateOrder = async (
+  payload: UpdateOrderPayload,
+): Promise<UpdateOrderResponse> => {
+  const body: Record<string, unknown> = {
+    id: Number(payload.id),
+    quantity: Number(payload.quantity),
+    unit_price: Number(payload.unit_price),
+    discount: Number(payload.discount ?? 0),
+    total_price: Number(payload.total_price),
+    delivery_address: payload.delivery_address.trim(),
+    payment_method: payload.payment_method,
+    payment_status: payload.payment_status,
+  };
+
+  if (payload.remarks !== undefined) {
+    body.remarks = payload.remarks.trim();
+  }
+
+  const response = await api.put<UpdateOrderResponse>("/update-order", body);
+  return response.data;
+};
+
+/**
+ * Delete an order via backend API
+ * DELETE /delete-order with body { "id": id }
+ */
+export const deleteOrder = async (
+  id: string | number,
+): Promise<DeleteOrderResponse> => {
+  const response = await api.delete<DeleteOrderResponse>("/delete-order", {
+    data: { id: Number(id) },
+  });
   return response.data;
 };

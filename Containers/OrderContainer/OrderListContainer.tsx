@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CalendarDays,
   ChevronLeft,
@@ -86,6 +87,7 @@ const AVATAR_BG_COLORS = [
 ];
 
 export default function OrderListContainer() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -436,7 +438,8 @@ export default function OrderListContainer() {
                     return (
                       <tr
                         key={order.id}
-                        className="transition hover:bg-slate-50/70"
+                        onClick={() => router.push(`/orders/${order.id}`)}
+                        className="cursor-pointer transition hover:bg-slate-50/70"
                       >
                         {/* ORDER & CUSTOMER */}
                         <td className="px-4 py-3">
@@ -599,9 +602,10 @@ export default function OrderListContainer() {
                 const badgeStyle = getStatusBadgeStyle(order.order_status);
 
                 return (
-                  <div
+                  <Link
                     key={order.id}
-                    className="rounded-xl border border-slate-100 bg-white p-3 shadow-sm"
+                    href={`/orders/${order.id}`}
+                    className="block rounded-xl border border-slate-100 bg-white p-3 shadow-sm transition hover:border-slate-200 active:bg-slate-50"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
@@ -652,7 +656,7 @@ export default function OrderListContainer() {
                         <span>{formatCreatedAt(order.created_at)}</span>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
