@@ -104,6 +104,7 @@ export interface OrderListParams {
   product_id?: number | string;
   payment_method?: string;
   payment_status?: string;
+  follow_up_date?: string;
 }
 
 // ============================================================
@@ -157,20 +158,80 @@ export interface ViewOrderLead {
   phone: string | null;
 }
 
+export interface OrderProgressStep {
+  status_id: number;
+  name: string;
+  slug: string;
+  description?: string | null;
+  is_current: boolean;
+  is_completed: boolean;
+  remarks?: string | null;
+  changed_by?: string | null;
+  completed_at?: string | null;
+  completed_at_formatted?: string | null;
+}
+
+export interface OrderStatusHistoryItem {
+  id: number;
+  status: string;
+  slug: string;
+  remarks: string | null;
+  changed_by: string | null;
+  changed_at: string | null;
+}
+
+export interface OrderFollowUpItem {
+  id: number;
+  followup_type: string;
+  interval_days: number;
+  attempt_number: number;
+  scheduled_date: string | null;
+  scheduled_time: string | null;
+  call_outcome: string | null;
+  remarks: string | null;
+  is_completed: boolean;
+  completed_at: string | null;
+  order_status: string | null;
+  handled_by: string | null;
+}
+
 export interface ViewOrderData {
   order_details: ViewOrderDetails;
   customer: ViewOrderCustomer | null;
   product: ViewOrderProduct | null;
   lead: ViewOrderLead | null;
-  follow_ups: unknown[];
-  status_history: unknown[];
-  order_progress: unknown[];
+  follow_ups: OrderFollowUpItem[];
+  status_history: OrderStatusHistoryItem[];
+  order_progress: OrderProgressStep[];
 }
 
 export interface ViewOrderResponse {
   status: boolean;
   message: string;
   data: ViewOrderData;
+}
+
+// ============================================================
+// UPDATE ORDER STATUS API PAYLOAD & RESPONSE
+// ============================================================
+
+export interface UpdateOrderStatusPayload {
+  order_id: number | string;
+  status_id: number | string;
+  status_slug: string;
+  call_outcome?: string | null;
+  next_follow_up_date?: string | null;
+  next_follow_up_time?: string | null;
+  actual_delivery_date?: string | null;
+  remarks?: string;
+}
+
+export interface UpdateOrderStatusResponse {
+  status: boolean;
+  success?: boolean;
+  message: string;
+  data?: unknown;
+  errors?: Record<string, string[]>;
 }
 
 // ============================================================

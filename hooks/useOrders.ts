@@ -7,6 +7,7 @@ import {
   getOrderFilters,
   getOrderList,
   updateOrder,
+  updateOrderStatus,
   viewOrder,
 } from "@/services/apiService";
 import type {
@@ -15,6 +16,7 @@ import type {
   OrderListParams,
   OrderListResponse,
   UpdateOrderPayload,
+  UpdateOrderStatusPayload,
   ViewOrderData,
 } from "@/types/order";
 
@@ -73,6 +75,23 @@ export function useUpdateOrder() {
       if (variables?.id) {
         queryClient.invalidateQueries({
           queryKey: orderKeys.view(variables.id),
+        });
+      }
+    },
+  });
+}
+
+export function useUpdateOrderStatus() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateOrderStatusPayload) =>
+      updateOrderStatus(payload),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      if (variables?.order_id) {
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.view(variables.order_id),
         });
       }
     },
