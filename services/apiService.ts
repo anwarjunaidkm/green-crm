@@ -50,6 +50,8 @@ import type {
   OrderListResponse,
   UpdateOrderPayload,
   UpdateOrderResponse,
+  UpdateOrderStatusPayload,
+  UpdateOrderStatusResponse,
   ViewOrderData,
   ViewOrderResponse,
 } from "@/types/order";
@@ -860,6 +862,31 @@ export const updateOrder = async (
   }
 
   const response = await api.put<UpdateOrderResponse>("/update-order", body);
+  return response.data;
+};
+
+/**
+ * Update order status & schedule follow-up via backend API
+ * POST /update-order-status
+ */
+export const updateOrderStatus = async (
+  payload: UpdateOrderStatusPayload,
+): Promise<UpdateOrderStatusResponse> => {
+  const body: Record<string, unknown> = {
+    order_id: Number(payload.order_id),
+    status_id: Number(payload.status_id),
+    status_slug: payload.status_slug,
+    call_outcome: payload.call_outcome || null,
+    next_follow_up_date: payload.next_follow_up_date || null,
+    next_follow_up_time: payload.next_follow_up_time || null,
+    actual_delivery_date: payload.actual_delivery_date || null,
+    remarks: payload.remarks ? payload.remarks.trim() : "",
+  };
+
+  const response = await api.post<UpdateOrderStatusResponse>(
+    "/update-order-status",
+    body,
+  );
   return response.data;
 };
 

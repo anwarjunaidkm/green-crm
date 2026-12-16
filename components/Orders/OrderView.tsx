@@ -7,7 +7,10 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
+  Check,
+  Clock3,
   CreditCard,
+  History,
   IndianRupee,
   Mail,
   MapPin,
@@ -23,7 +26,12 @@ import {
 } from "lucide-react";
 
 import { useDeleteOrder } from "@/hooks/useOrders";
-import type { ViewOrderData } from "@/types/order";
+import type {
+  OrderFollowUpItem,
+  OrderProgressStep,
+  OrderStatusHistoryItem,
+  ViewOrderData,
+} from "@/types/order";
 
 interface OrderViewProps {
   order: ViewOrderData;
@@ -51,6 +59,11 @@ function formatDateTime(dateStr?: string | null): string {
   });
 }
 
+function formatLabel(value?: string | null): string {
+  if (!value) return "-";
+  return value.replace(/_/g, " ");
+}
+
 function getStatusBadgeStyle(status?: string) {
   const s = (status || "").toLowerCase();
   if (
@@ -71,6 +84,13 @@ function getStatusBadgeStyle(status?: string) {
       borderColor: "#3b82f630",
     };
   }
+  if (s.includes("feedback") || s.includes("repurchase")) {
+    return {
+      backgroundColor: "#8b5cf614",
+      color: "#7c3aed",
+      borderColor: "#8b5cf630",
+    };
+  }
   return {
     backgroundColor: "#f59e0b14",
     color: "#d97706",
@@ -88,6 +108,9 @@ export default function OrderView({ order }: OrderViewProps) {
   const customer = order.customer;
   const product = order.product;
   const lead = order.lead;
+  const orderProgress: OrderProgressStep[] = order.order_progress ?? [];
+  const statusHistory: OrderStatusHistoryItem[] = order.status_history ?? [];
+  const followUps: OrderFollowUpItem[] = order.follow_ups ?? [];
 
   const id = String(details.id);
   const referenceNumber = details.reference_number;
@@ -120,6 +143,9 @@ export default function OrderView({ order }: OrderViewProps) {
                 <h1 className="truncate text-[15px] font-semibold text-[#0b1d48] lg:text-[17px]">
                   Order Details
                 </h1>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                  {referenceNumber}
+                </span>
               </div>
 
               <p className="mt-0.5 hidden text-[9px] text-slate-400 sm:block">
@@ -226,6 +252,39 @@ export default function OrderView({ order }: OrderViewProps) {
               </div>
             )}
           </div>
+
+          {orderProgress.length > 0 && (
+            <div className="border-t border-slate-100 bg-[#fbfcfe] px-4 py-4 sm:px-5 lg:px-6">
+              <p className="mb-3 text-[9px] font-medium uppercase tracking-[0.08em] text-slate-400">
+                Order Progress
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {orderProgress.map((step) => {
+                  const isDone = step.is_completed || step.is_current;
+                  return (
+                    <div
+                      key={`progress-${step.status_id}-${step.slug}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium ${
+                        step.is_current
+                          ? "border-blue-500 bg-blue-50 text-blue-700"
+                          : isDone
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-slate-200 bg-white text-slate-400"
+                      }`}
+                    >
+                      {isDone && <Check size={11} strokeWidth={2.5} />}
+                      <span>{step.name}</span>
+                      {step.completed_at_formatted && (
+                        <span className="text-[9px] opacity-75">
+                          • {step.completed_at_formatted}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* DETAILS GRID */}
@@ -258,12 +317,18 @@ export default function OrderView({ order }: OrderViewProps) {
                   )}
                 </div>
 
-                <InfoField label="Quantity" value={String(details.quantity)} />
+                <InfoField
+                  label="Quantity"
+                  value={String(details.quantity)}
+                />
                 <InfoField
                   label="Unit Price"
                   value={`₹${details.unit_price}`}
                 />
-                <InfoField label="Discount" value={`₹${details.discount}`} />
+                <InfoField
+                  label="Discount"
+                  value={`₹${details.discount}`}
+                />
                 <div className="col-span-2 sm:col-span-1">
                   <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
                     Total Price
@@ -337,10 +402,41 @@ export default function OrderView({ order }: OrderViewProps) {
                 </div>
               </div>
             </section>
+
+            {/* DESKTOP HISTORY SECTION */}
+            <div className="hidden lg:block">
+              <OrderHistorySection
+                statusHistory={statusHistory}
+                followUps={followUps}
+              />
+            </div>
           </div>
 
           {/* RIGHT COLUMN */}
           <div className="space-y-5 lg:sticky lg:top-5">
+            {/* DESKTOP UPDATE STATUS BUTTON */}
+            <section className="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.025)] lg:block">
+              <div>
+                <p className="text-[9px] font-medium uppercase tracking-[0.08em] text-slate-400">
+                  Current Status
+                </p>
+                <span
+                  className="mt-2 inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold"
+                  style={badgeStyle}
+                >
+                  {statusName}
+                </span>
+              </div>
+
+              <Link
+                href={`/orders/${id}/update-status`}
+                className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]"
+              >
+                <Pencil size={14} />
+                Update Order Status
+              </Link>
+            </section>
+
             {/* CUSTOMER DETAILS */}
             {customer && (
               <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -349,10 +445,7 @@ export default function OrderView({ order }: OrderViewProps) {
                 </p>
 
                 <div className="mt-4 space-y-3 text-xs">
-                  <MetaRow
-                    label="Customer No"
-                    value={customer.customer_number}
-                  />
+                  <MetaRow label="Customer No" value={customer.customer_number} />
                   <MetaRow label="Name" value={customer.name} />
                   {customer.phone && (
                     <MetaRow label="Phone" value={customer.phone} />
@@ -414,6 +507,22 @@ export default function OrderView({ order }: OrderViewProps) {
               </div>
             </section>
           </div>
+        </div>
+
+        {/* MOBILE BOTTOM SECTION: HISTORY + UPDATE ORDER STATUS BUTTON */}
+        <div className="mt-5 space-y-4 lg:hidden">
+          <OrderHistorySection
+            statusHistory={statusHistory}
+            followUps={followUps}
+          />
+
+          <Link
+            href={`/orders/${id}/update-status`}
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
+          >
+            <Pencil size={16} />
+            Update Order Status
+          </Link>
         </div>
       </main>
 
@@ -512,6 +621,143 @@ export default function OrderView({ order }: OrderViewProps) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function OrderHistorySection({
+  statusHistory,
+  followUps,
+}: {
+  statusHistory: OrderStatusHistoryItem[];
+  followUps: OrderFollowUpItem[];
+}) {
+  return (
+    <div className="space-y-5">
+      {/* FOLLOW-UP HISTORY */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+        <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+            <Clock3 size={16} />
+          </div>
+          <h3 className="text-sm font-semibold text-[#0b1d48]">
+            Follow-ups ({followUps.length})
+          </h3>
+        </div>
+
+        {followUps.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-400">
+            No follow-ups scheduled yet.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {followUps.map((fu) => (
+              <div
+                key={`followup-${fu.id}`}
+                className="relative border-l-2 border-slate-200 pl-4 pb-1"
+              >
+                <span
+                  className={`absolute -left-[5px] top-1 h-2 w-2 rounded-full ${
+                    fu.is_completed ? "bg-emerald-600" : "bg-amber-500"
+                  }`}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold capitalize text-[#0b1d48]">
+                    {formatLabel(fu.followup_type)}
+                    {fu.attempt_number > 1 ? ` (Attempt ${fu.attempt_number})` : ""}
+                  </p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${
+                      fu.is_completed
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-700"
+                    }`}
+                  >
+                    {fu.is_completed ? "Completed" : "Scheduled"}
+                  </span>
+                </div>
+
+                {fu.scheduled_date && (
+                  <p className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
+                    <CalendarDays size={11} />
+                    Scheduled: {fu.scheduled_date}
+                    {fu.scheduled_time ? ` ${fu.scheduled_time}` : ""}
+                  </p>
+                )}
+
+                {fu.call_outcome && (
+                  <p className="mt-1 text-[10px] font-medium capitalize text-blue-700">
+                    Outcome: {formatLabel(fu.call_outcome)}
+                  </p>
+                )}
+
+                {fu.remarks && (
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    {fu.remarks}
+                  </p>
+                )}
+
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                  {fu.order_status && <span>{fu.order_status}</span>}
+                  {fu.handled_by && <span>• By {fu.handled_by}</span>}
+                  {fu.completed_at && (
+                    <span>• {formatDateTime(fu.completed_at)}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* STATUS HISTORY */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+        <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e7f3e9] text-[#176b32]">
+            <History size={16} />
+          </div>
+          <h3 className="text-sm font-semibold text-[#0b1d48]">
+            Status History ({statusHistory.length})
+          </h3>
+        </div>
+
+        {statusHistory.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-400">
+            No status history recorded yet.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {statusHistory.map((item) => (
+              <div
+                key={`status-history-${item.id}`}
+                className="relative border-l-2 border-slate-200 pl-4 pb-1"
+              >
+                <span className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-[#176b32]" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#0b1d48]">
+                    {item.status}
+                  </p>
+                  <span className="text-[10px] text-slate-400">
+                    {formatDateTime(item.changed_at)}
+                  </span>
+                </div>
+
+                {item.remarks && (
+                  <p className="mt-1 text-[11px] text-slate-600">
+                    {item.remarks}
+                  </p>
+                )}
+
+                {item.changed_by && (
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    By {item.changed_by}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
