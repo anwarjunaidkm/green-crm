@@ -89,6 +89,12 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
             description: "Customer orders, dispatch & payments",
           },
           {
+            label: "Order Follow-ups",
+            href: "/orders/follow-ups",
+            icon: CalendarDays,
+            description: "Today's scheduled order follow-ups",
+          },
+          {
             label: "Reports",
             href: "/reports",
             icon: BarChart3,
@@ -121,6 +127,12 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
             description: "Customer orders, dispatch & payments",
           },
           {
+            label: "Order Follow-ups",
+            href: "/orders/follow-ups",
+            icon: CalendarDays,
+            description: "Today's scheduled order follow-ups",
+          },
+          {
             label: "Products",
             href: "/products",
             icon: Package,
@@ -140,6 +152,14 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
     }
 
     if (href === "/leads" && pathname !== "/leads") {
+      return false;
+    }
+
+    if (
+      href === "/orders" &&
+      (pathname === "/orders/follow-ups" ||
+        pathname.startsWith("/orders/follow-ups/"))
+    ) {
       return false;
     }
 

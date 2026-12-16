@@ -104,6 +104,7 @@ export interface OrderListParams {
   product_id?: number | string;
   payment_method?: string;
   payment_status?: string;
+  follow_up_date?: string;
 }
 
 // ============================================================

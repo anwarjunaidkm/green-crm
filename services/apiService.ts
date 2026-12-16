@@ -779,6 +779,9 @@ export const getOrderList = async (
   if (params?.payment_status) {
     queryParams.set("payment_status", params.payment_status);
   }
+  if (params?.follow_up_date) {
+    queryParams.set("follow_up_date", params.follow_up_date);
+  }
 
   const qs = queryParams.toString();
   const url = qs ? `/order-list?${qs}` : "/order-list";
