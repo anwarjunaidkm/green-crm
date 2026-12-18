@@ -20,6 +20,7 @@ import {
   Pencil,
   Phone,
   RefreshCw,
+  RotateCcw,
   Trash2,
   UserRound,
   X,
@@ -121,6 +122,13 @@ export default function OrderView({ order }: OrderViewProps) {
   const createdAtDisplay = formatDateTime(details.created_at);
   const updatedAtDisplay = formatDateTime(details.updated_at);
   const isPaid = (details.payment_status || "").toLowerCase() === "paid";
+  const isRepurchaseFollowUp =
+    details.order_status?.slug === "repurchase_follow_up" ||
+    (details.order_status?.name || "").toLowerCase().includes("repurchase");
+  const isOrderCompleted =
+    details.order_status?.slug === "order_completed" ||
+    (details.order_status?.name || "").toLowerCase().trim() ===
+      "order completed";
 
   return (
     <div className="min-h-full bg-[#f6f8fc] pb-24 lg:pb-8">
@@ -428,13 +436,25 @@ export default function OrderView({ order }: OrderViewProps) {
                 </span>
               </div>
 
-              <Link
-                href={`/orders/${id}/update-status`}
-                className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]"
-              >
-                <Pencil size={14} />
-                Update Order Status
-              </Link>
+              {isRepurchaseFollowUp && (
+                <Link
+                  href={`/orders/add?previous_order_id=${id}`}
+                  className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.18)] transition hover:bg-blue-700"
+                >
+                  <RotateCcw size={14} />
+                  Reorder
+                </Link>
+              )}
+
+              {!isOrderCompleted && (
+                <Link
+                  href={`/orders/${id}/update-status`}
+                  className={`${isRepurchaseFollowUp ? "mt-2.5" : "mt-5"} flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]`}
+                >
+                  <Pencil size={14} />
+                  Update Order Status
+                </Link>
+              )}
             </section>
 
             {/* CUSTOMER DETAILS */}
@@ -516,13 +536,25 @@ export default function OrderView({ order }: OrderViewProps) {
             followUps={followUps}
           />
 
-          <Link
-            href={`/orders/${id}/update-status`}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
-          >
-            <Pencil size={16} />
-            Update Order Status
-          </Link>
+          {isRepurchaseFollowUp && (
+            <Link
+              href={`/orders/add?previous_order_id=${id}`}
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(37,99,235,0.2)] transition hover:bg-blue-700 active:scale-[0.99]"
+            >
+              <RotateCcw size={16} />
+              Reorder
+            </Link>
+          )}
+
+          {!isOrderCompleted && (
+            <Link
+              href={`/orders/${id}/update-status`}
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
+            >
+              <Pencil size={16} />
+              Update Order Status
+            </Link>
+          )}
         </div>
       </main>
 

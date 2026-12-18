@@ -43,6 +43,7 @@ export interface OrderFiltersResponse {
 export interface CreateOrderPayload {
   lead_id?: number | string | null;
   customer_id?: number | string | null;
+  previous_order_id?: number | string | null;
   product_id: number | string;
   quantity: number;
   unit_price: number;

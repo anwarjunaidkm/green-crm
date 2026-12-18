@@ -86,6 +86,11 @@ export default function LeadView({ data }: LeadViewProps) {
     leadProgress.some(
       (step) => step.is_current && step.slug === "order_confirmed",
     );
+  const isOrderCreated =
+    statusName.toLowerCase().trim() === "order created" ||
+    leadProgress.some(
+      (step) => step.is_current && step.slug === "order_created",
+    );
 
   return (
     <div className="min-h-full bg-[#f6f8fc] pb-8">
@@ -265,13 +270,15 @@ export default function LeadView({ data }: LeadViewProps) {
               </Link>
             )}
 
-            <Link
-              href={`/lead-view/${id}/update-status`}
-              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
-            >
-              <Pencil size={16} />
-              Update Status
-            </Link>
+            {!isOrderCreated && (
+              <Link
+                href={`/lead-view/${id}/update-status`}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[13px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.18)] transition hover:bg-[#125727] active:scale-[0.99]"
+              >
+                <Pencil size={16} />
+                Update Status
+              </Link>
+            )}
           </div>
         </div>
 
@@ -340,13 +347,15 @@ export default function LeadView({ data }: LeadViewProps) {
                 </Link>
               )}
 
-              <Link
-                href={`/lead-view/${id}/update-status`}
-                className={`${isOrderConfirmed ? "mt-2.5" : "mt-5"} flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]`}
-              >
-                <Pencil size={14} />
-                Update Status
-              </Link>
+              {!isOrderCreated && (
+                <Link
+                  href={`/lead-view/${id}/update-status`}
+                  className={`${isOrderConfirmed ? "mt-2.5" : "mt-5"} flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#176b32] text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(23,107,50,0.16)] transition hover:bg-[#125727]`}
+                >
+                  <Pencil size={14} />
+                  Update Status
+                </Link>
+              )}
             </section>
 
             {/* LEAD META */}

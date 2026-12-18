@@ -55,6 +55,14 @@ import type {
   ViewOrderData,
   ViewOrderResponse,
 } from "@/types/order";
+import type {
+  CustomerListParams,
+  CustomerListResponse,
+  UpdateCustomerPayload,
+  UpdateCustomerResponse,
+  ViewCustomerData,
+  ViewCustomerResponse,
+} from "@/types/customer";
 
 // ============================================================
 // LEADS API
@@ -820,6 +828,14 @@ export const createOrder = async (
     payment_status: payload.payment_status,
   };
 
+  if (
+    payload.previous_order_id !== undefined &&
+    payload.previous_order_id !== null &&
+    payload.previous_order_id !== ""
+  ) {
+    body.previous_order_id = Number(payload.previous_order_id);
+  }
+
   if (payload.remarks && payload.remarks.trim()) {
     body.remarks = payload.remarks.trim();
   }
@@ -903,5 +919,82 @@ export const deleteOrder = async (
   const response = await api.delete<DeleteOrderResponse>("/delete-order", {
     data: { id: Number(id) },
   });
+  return response.data;
+};
+
+// ============================================================
+// CUSTOMERS API
+// ============================================================
+
+/**
+ * Fetch customer list with pagination and search
+ * GET /customer-list?search=&created_by=&page=1&per_page=15
+ */
+export const getCustomerList = async (
+  params?: CustomerListParams,
+): Promise<CustomerListResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params?.page) {
+    queryParams.set("page", String(params.page));
+  }
+  if (params?.per_page) {
+    queryParams.set("per_page", String(params.per_page));
+  }
+  if (params?.search !== undefined && params?.search !== null) {
+    queryParams.set("search", params.search.trim());
+  }
+  if (
+    params?.created_by !== undefined &&
+    params?.created_by !== null &&
+    params?.created_by !== ""
+  ) {
+    queryParams.set("created_by", String(params.created_by));
+  }
+
+  const qs = queryParams.toString();
+  const url = qs ? `/customer-list?${qs}` : "/customer-list";
+
+  const response = await api.get<CustomerListResponse>(url);
+  return response.data;
+};
+
+/**
+ * Fetch customer details by ID
+ * GET /view-customer?id=:id
+ */
+export const viewCustomer = async (
+  id: string | number,
+): Promise<ViewCustomerData> => {
+  const response = await api.get<ViewCustomerResponse>(
+    `/view-customer?id=${id}`,
+  );
+  if (response.data?.status && response.data?.data) {
+    return response.data.data;
+  }
+  throw new Error(
+    response.data?.message || "Failed to load customer details.",
+  );
+};
+
+/**
+ * Update customer details via backend API
+ * PUT /update-customer
+ */
+export const updateCustomer = async (
+  payload: UpdateCustomerPayload,
+): Promise<UpdateCustomerResponse> => {
+  const body: Record<string, unknown> = {
+    id: Number(payload.id),
+    name: payload.name.trim(),
+    phone: payload.phone.trim(),
+    email: payload.email && payload.email.trim() ? payload.email.trim().toLowerCase() : null,
+    delivery_address: payload.delivery_address.trim(),
+  };
+
+  const response = await api.put<UpdateCustomerResponse>(
+    "/update-customer",
+    body,
+  );
   return response.data;
 };
