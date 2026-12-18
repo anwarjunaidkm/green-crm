@@ -14,13 +14,18 @@ import {
   Package,
   Phone,
   RefreshCw,
+  RotateCcw,
   ShoppingCart,
   UserRound,
 } from "lucide-react";
 
 import { useViewLead } from "@/hooks/useLeads";
-import { useCreateOrder, useOrderFilters } from "@/hooks/useOrders";
-import type { OrderFiltersData } from "@/types/order";
+import {
+  useCreateOrder,
+  useOrderFilters,
+  useViewOrder,
+} from "@/hooks/useOrders";
+import type { OrderFiltersData, ViewOrderData } from "@/types/order";
 
 interface OrderFormState {
   product_id: string;
@@ -34,31 +39,11 @@ interface OrderFormState {
   remarks: string;
 }
 
-const initialFormState: OrderFormState = {
-  product_id: "",
-  quantity: "1",
-  unit_price: "",
-  discount: "0",
-  total_price: "",
-  delivery_address: "",
-  payment_method: "",
-  payment_status: "",
-  remarks: "",
-};
-
 export default function AddOrder() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const leadIdParam = searchParams.get("lead_id") || "";
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const previousOrderIdParam = searchParams.get("previous_order_id") || "";
 
-  const [form, setForm] = useState<OrderFormState>(initialFormState);
-  const [totalManuallyEdited, setTotalManuallyEdited] = useState(false);
-  const [remarksTouched, setRemarksTouched] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  // 1. Fetch order filter options (products, order_statuses, payment_methods, payment_statuses)
   const { data: filtersData, isLoading: isLoadingFilters } = useOrderFilters();
   const filters: OrderFiltersData = filtersData || {
     products: [],
@@ -67,12 +52,101 @@ export default function AddOrder() {
     payment_statuses: [],
   };
 
-  // 2. Prefetch lead details when redirected from Lead View (?lead_id=...)
+  const { data: prevOrder, isLoading: isLoadingPrevOrder } =
+    useViewOrder(previousOrderIdParam);
+
+  if (previousOrderIdParam && isLoadingPrevOrder) {
+    return (
+      <div className="min-h-full bg-[#f8fafc] pb-24 lg:pb-12">
+        <header className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex h-[64px] max-w-[960px] items-center px-4 sm:px-6 lg:h-[72px]">
+            <Link
+              href={`/orders/${previousOrderIdParam}`}
+              className="mr-3 flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100"
+            >
+              <ArrowLeft size={19} />
+            </Link>
+            <div className="h-5 w-40 animate-pulse rounded bg-slate-200" />
+          </div>
+        </header>
+        <main className="mx-auto max-w-[960px] px-4 pt-6 sm:px-6">
+          <div className="animate-pulse space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+            <div className="h-5 w-44 rounded bg-slate-200" />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="h-11 rounded-xl bg-slate-100" />
+              <div className="h-11 rounded-xl bg-slate-100" />
+              <div className="h-11 rounded-xl bg-slate-100" />
+              <div className="h-11 rounded-xl bg-slate-100" />
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <AddOrderForm
+      key={
+        prevOrder
+          ? `reorder-${prevOrder.order_details.id}`
+          : leadIdParam
+            ? `lead-${leadIdParam}`
+            : "new"
+      }
+      leadIdParam={leadIdParam}
+      previousOrderIdParam={previousOrderIdParam}
+      prevOrder={prevOrder}
+      filters={filters}
+      isLoadingFilters={isLoadingFilters}
+    />
+  );
+}
+
+function AddOrderForm({
+  leadIdParam,
+  previousOrderIdParam,
+  prevOrder,
+  filters,
+  isLoadingFilters,
+}: {
+  leadIdParam: string;
+  previousOrderIdParam: string;
+  prevOrder?: ViewOrderData;
+  filters: OrderFiltersData;
+  isLoadingFilters: boolean;
+}) {
+  const router = useRouter();
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const prevDetails = prevOrder?.order_details;
+  const [form, setForm] = useState<OrderFormState>({
+    product_id: prevOrder?.product?.id ? String(prevOrder.product.id) : "",
+    quantity: prevDetails ? String(prevDetails.quantity ?? 1) : "1",
+    unit_price: prevDetails?.unit_price ?? "",
+    discount: prevDetails?.discount ?? "0",
+    total_price: prevDetails?.total_price ?? "",
+    delivery_address:
+      prevDetails?.delivery_address ||
+      prevOrder?.customer?.delivery_address ||
+      "",
+    payment_method: prevDetails?.payment_method || "",
+    payment_status: prevDetails?.payment_status || "",
+    remarks: prevDetails?.remarks || "",
+  });
+
+  const [pricingTouched, setPricingTouched] = useState(false);
+  const [totalManuallyEdited, setTotalManuallyEdited] = useState(false);
+  const [remarksTouched, setRemarksTouched] = useState(
+    Boolean(prevDetails?.remarks),
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  // Prefetch lead details when redirected from Lead View (?lead_id=...)
   const { data: leadResponse, isLoading: isLoadingLead } =
     useViewLead(leadIdParam);
   const leadBasic = leadResponse?.data?.basic_details;
 
-  // 3. Create Order mutation
   const createOrderMutation = useCreateOrder();
   const isSaving = createOrderMutation.isPending;
 
@@ -103,19 +177,19 @@ export default function AddOrder() {
   const computedTotal = Math.max(0, qtyNum * unitPriceNum - discountNum);
   const effectiveTotalPrice = totalManuallyEdited
     ? form.total_price
-    : form.unit_price
-      ? computedTotal.toFixed(2)
-      : "";
+    : !pricingTouched && prevDetails?.total_price
+      ? prevDetails.total_price
+      : form.unit_price
+        ? computedTotal.toFixed(2)
+        : "";
 
-  /* -------------------------------------------------------
-     HANDLERS
-  ------------------------------------------------------- */
   const handleProductChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const productId = e.target.value;
     const selectedProduct = filters.products.find(
       (p) => String(p.id) === String(productId),
     );
 
+    setPricingTouched(true);
     setTotalManuallyEdited(false);
     setForm((prev) => ({
       ...prev,
@@ -148,6 +222,7 @@ export default function AddOrder() {
       name === "unit_price" ||
       name === "discount"
     ) {
+      setPricingTouched(true);
       setTotalManuallyEdited(false);
     }
 
@@ -208,8 +283,12 @@ export default function AddOrder() {
 
     try {
       await createOrderMutation.mutateAsync({
-        lead_id: leadIdParam ? Number(leadIdParam) : null,
-        customer_id: null,
+        lead_id:
+          prevOrder?.lead?.id ?? (leadIdParam ? Number(leadIdParam) : null),
+        customer_id: prevOrder?.customer?.id ?? null,
+        previous_order_id: previousOrderIdParam
+          ? Number(previousOrderIdParam)
+          : null,
         product_id: Number(form.product_id),
         quantity: Number(form.quantity),
         unit_price: Number(form.unit_price),
@@ -251,7 +330,13 @@ export default function AddOrder() {
     }
   };
 
-  const backHref = leadIdParam ? `/lead-view/${leadIdParam}` : "/orders";
+  const backHref = previousOrderIdParam
+    ? `/orders/${previousOrderIdParam}`
+    : leadIdParam
+      ? `/lead-view/${leadIdParam}`
+      : "/orders";
+
+  const isReorder = Boolean(previousOrderIdParam);
 
   return (
     <div className="min-h-full bg-[#f8fafc] pb-24 lg:pb-12">
@@ -269,10 +354,12 @@ export default function AddOrder() {
 
             <div>
               <h1 className="text-base font-bold tracking-[-0.2px] text-slate-900 sm:text-lg">
-                Create Order
+                {isReorder ? "Reorder" : "Create Order"}
               </h1>
               <p className="text-[11px] text-slate-400">
-                Create a new customer order from confirmed lead or direct sale
+                {isReorder
+                  ? "Create a repeat order based on the previous order"
+                  : "Create a new customer order from confirmed lead or direct sale"}
               </p>
             </div>
           </div>
@@ -288,8 +375,53 @@ export default function AddOrder() {
       </header>
 
       <main className="mx-auto max-w-[960px] px-4 pt-6 sm:px-6">
+        {/* REORDER BANNER */}
+        {isReorder && prevDetails && (
+          <div className="mb-5 rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+                  <RotateCcw size={18} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-bold text-[#0b1d48]">
+                      {prevOrder?.customer?.name ||
+                        prevOrder?.lead?.customer_name ||
+                        "Customer"}
+                    </p>
+                    <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-blue-700">
+                      Previous: {prevDetails.reference_number}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                    {(prevOrder?.customer?.phone || prevOrder?.lead?.phone) && (
+                      <span className="flex items-center gap-1">
+                        <Phone size={12} className="text-blue-600" />
+                        {prevOrder?.customer?.phone || prevOrder?.lead?.phone}
+                      </span>
+                    )}
+                    {prevOrder?.customer?.customer_number && (
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {prevOrder.customer.customer_number}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                href={`/orders/${previousOrderIdParam}`}
+                className="text-xs font-semibold text-blue-700 hover:underline"
+              >
+                View Previous Order
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* PREFETCHED LEAD BANNER */}
-        {leadIdParam && (
+        {!isReorder && leadIdParam && (
           <div className="mb-5 rounded-2xl border border-blue-200 bg-blue-50/70 p-4">
             {isLoadingLead ? (
               <div className="flex animate-pulse items-center gap-3">
@@ -681,7 +813,7 @@ export default function AddOrder() {
               ) : (
                 <>
                   <ShoppingCart size={14} />
-                  Create Order
+                  {isReorder ? "Place Reorder" : "Create Order"}
                 </>
               )}
             </button>

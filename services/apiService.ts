@@ -820,6 +820,14 @@ export const createOrder = async (
     payment_status: payload.payment_status,
   };
 
+  if (
+    payload.previous_order_id !== undefined &&
+    payload.previous_order_id !== null &&
+    payload.previous_order_id !== ""
+  ) {
+    body.previous_order_id = Number(payload.previous_order_id);
+  }
+
   if (payload.remarks && payload.remarks.trim()) {
     body.remarks = payload.remarks.trim();
   }
