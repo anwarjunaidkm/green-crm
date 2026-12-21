@@ -104,11 +104,6 @@ export const menuItems: MenuItem[] = [
         href: "/customers",
         roles: ["staff", "super_admin"],
       },
-      {
-        label: "Active Customers",
-        href: "/customers/active",
-        roles: ["staff", "super_admin"],
-      },
     ],
   },
 
