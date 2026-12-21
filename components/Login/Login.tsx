@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   ArrowRight,
@@ -21,6 +22,7 @@ import { login } from "@/services/apiService";
 
 function Login() {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -69,6 +71,7 @@ function Login() {
       const response = await login({ email, password });
 
       if (response?.status && response?.data?.token) {
+        queryClient.clear();
         router.push("/home");
       } else {
         setError(response?.message || "Invalid email or password.");
