@@ -1,435 +1,560 @@
 "use client";
 
-import type { ElementType } from "react";
+import { useState } from "react";
 import Link from "next/link";
-
 import {
-  CalendarDays,
+  UserPlus,
+  PhoneCall,
   CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Phone,
-  Plus,
   Target,
-  Users,
+  CalendarClock,
+  AlertCircle,
+  ChevronRight,
+  PackageCheck,
 } from "lucide-react";
-
-import { useLeadList } from "@/hooks/useLeads";
-import type { LeadListItem } from "@/types/lead";
+import { useDashboard } from "@/hooks/useDashboard";
+import { formatCurrency, toArray } from "@/lib/dashboardHelpers";
+import {
+  MonthYearFilter,
+  DashboardSkeleton,
+  DashboardErrorBanner,
+  CoreKpiCard,
+  LeadProgressListCard,
+  MonthlyRevenueChartCard,
+  OrderPaymentSummaryCard,
+} from "@/components/Home/DashboardWidgets";
+import type {
+  DashboardFollowUpItem,
+  DashboardLeadPerformanceItem,
+  DashboardMonthlyRevenueItem,
+  DashboardOrderFollowUpItem,
+} from "@/types/dashboard";
 import type { User } from "@/types/auth";
 
 interface StaffHomeProps {
   user: User;
 }
 
-function getCurrentDateString(): string {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+function resolveFollowUpStatus(item: DashboardFollowUpItem): {
+  label: string;
+  color?: string;
+} {
+  if (item.status && typeof item.status === "object") {
+    return {
+      label: item.status.name || item.lead_status || "Pending",
+      color: item.status.color || item.status_color,
+    };
+  }
+  return {
+    label:
+      (typeof item.status === "string" && item.status) ||
+      item.lead_status ||
+      "Pending",
+    color: item.status_color,
+  };
 }
 
 export default function StaffHome({ user }: StaffHomeProps) {
-  const currentDate = getCurrentDateString();
+  const now = new Date();
+  const [month, setMonth] = useState<number>(now.getMonth() + 1);
+  const [year, setYear] = useState<number>(now.getFullYear());
 
-  // 1. Fetch general lead summary & total counts
-  const { data: leadsData, isLoading: isLeadsLoading } = useLeadList({
-    per_page: 1,
+  const {
+    data: response,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useDashboard({
+    month,
+    year,
   });
 
-  // 2. Fetch today's follow-up leads
-  const { data: followUpsData, isLoading: isFollowUpsLoading } = useLeadList({
-    follow_up_date: currentDate,
-    per_page: 4,
-  });
+  if (isLoading && !response) {
+    return <DashboardSkeleton />;
+  }
 
-  const summary = leadsData?.summary;
-  const totalLeads = summary?.total_leads ?? 0;
-  const statusCards = summary?.status_cards ?? [];
-
-  const todayFollowUps: LeadListItem[] = followUpsData?.data?.slice(0, 4) ?? [];
-  const totalFollowUps =
-    followUpsData?.pagination?.total ?? followUpsData?.data?.length ?? 0;
-
-  const newLeadsCount =
-    statusCards.find(
-      (c) => c.slug === "new" || c.name.toLowerCase().includes("new"),
-    )?.count ?? 0;
-
-  const confirmedCount =
-    statusCards.find(
-      (c) =>
-        c.slug.includes("confirm") || c.name.toLowerCase().includes("confirm"),
-    )?.count ?? 0;
-
-  const stats = [
-    {
-      label: "New Leads",
-      value: String(newLeadsCount),
-      today: "Active",
-      icon: Users,
-      iconClass: "bg-blue-100 text-blue-600",
-    },
-    {
-      label: "Follow-ups",
-      value: String(totalFollowUps),
-      today: "Today",
-      icon: Phone,
-      iconClass: "bg-emerald-100 text-emerald-600",
-    },
-    {
-      label: "Confirmed",
-      value: String(confirmedCount),
-      today: "Order",
-      icon: CheckCircle2,
-      iconClass: "bg-violet-100 text-violet-600",
-    },
-    {
-      label: "Total Leads",
-      value: String(totalLeads),
-      today: "Pipeline",
-      icon: Target,
-      iconClass: "bg-orange-100 text-orange-600",
-    },
-  ];
-
-  return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-      {/* ================= WELCOME ================= */}
-
-      <section className="relative overflow-hidden rounded-[22px] border border-[#dceade] bg-gradient-to-r from-[#edf8ef] via-[#f4faf5] to-white p-5 sm:p-6 lg:p-7">
-        <div className="relative z-10">
-          <p className="text-xs font-medium text-[#588064]">
-            Good morning, {user.name} 👋
-          </p>
-
-          <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.5px] text-[#173820] sm:text-[28px] lg:text-[32px]">
-            Stay on top of your leads
-          </h2>
-
-          <p className="mt-2 text-xs leading-5 text-[#718b77] sm:text-sm">
-            Track your leads, follow up on time and close more deals.
-          </p>
-        </div>
-
-        <div className="absolute right-6 top-1/2 hidden h-[120px] w-[120px] -translate-y-1/2 items-center justify-center rounded-full bg-[#dcefe0] md:flex">
-          <Target size={55} strokeWidth={1.5} className="text-[#338546]" />
-        </div>
-      </section>
-
-      {/* ================= STATS ================= */}
-
-      <section className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 lg:mt-5 lg:gap-4">
-        {stats.map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <div
-              key={item.label}
-              className="rounded-[18px] border border-slate-200/80 bg-white p-4 shadow-[0_4px_18px_rgba(15,40,20,0.03)] sm:p-5"
-            >
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-xl ${item.iconClass}`}
-              >
-                <Icon size={19} />
-              </div>
-
-              <p className="mt-4 text-[11px] font-medium text-slate-500 sm:text-xs">
-                {item.label}
-              </p>
-
-              <div className="mt-1 flex items-end justify-between gap-2">
-                <p className="text-[25px] font-semibold leading-none text-[#173820]">
-                  {isLeadsLoading ? "..." : item.value}
-                </p>
-
-                <span className="text-[9px] font-medium text-emerald-600 sm:text-[10px]">
-                  {item.today}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </section>
-
-      {/* ================= QUICK ACTIONS ================= */}
-
-      <section className="mt-4 grid grid-cols-4 gap-2 sm:gap-3 lg:mt-5">
-        <QuickAction icon={Plus} title="Add Lead" href="/leads/add" />
-
-        <QuickAction icon={Phone} title="Log Call" />
-
-        <QuickAction
-          icon={CalendarDays}
-          title="Follow-up"
-          href="/leads/follow-ups"
-        />
-
-        <QuickAction icon={Users} title="View Leads" href="/leads" />
-      </section>
-
-      {/* ================= MAIN GRID ================= */}
-
-      <section className="mt-4 grid grid-cols-1 gap-4 lg:mt-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.9fr)] xl:gap-5">
-        {/* FOLLOW UPS */}
-
-        <div className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_4px_18px_rgba(15,40,20,0.03)]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e5f2e7] text-[#287b3a]">
-                <CalendarDays size={18} />
-              </div>
-
-              <div>
-                <h3 className="text-sm font-semibold">
-                  Today&apos;s Follow-ups
-                </h3>
-
-                <p className="mt-0.5 text-[10px] text-slate-400">
-                  {isFollowUpsLoading
-                    ? "Loading follow-ups..."
-                    : `${totalFollowUps} follow-up${totalFollowUps !== 1 ? "s" : ""} scheduled`}
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href="/leads/follow-ups"
-              className="flex items-center gap-1 text-[10px] font-medium text-[#237738] transition hover:underline"
-            >
-              View All
-              <ChevronRight size={14} />
-            </Link>
-          </div>
-
-          <div className="px-4 sm:px-5">
-            {isFollowUpsLoading ? (
-              <div className="space-y-3 py-4">
-                {[1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="flex animate-pulse items-center gap-3 py-2"
-                  >
-                    <div className="h-10 w-10 shrink-0 rounded-full bg-slate-100" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-3 w-28 rounded bg-slate-100" />
-                      <div className="h-2.5 w-16 rounded bg-slate-100" />
-                    </div>
-                    <div className="h-3 w-12 rounded bg-slate-100" />
-                  </div>
-                ))}
-              </div>
-            ) : todayFollowUps.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                No follow-ups scheduled for today
-              </div>
-            ) : (
-              todayFollowUps.map((item) => (
-                <FollowUpItem key={item.id} lead={item} />
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* LEAD STATUS */}
-
-        <div className="rounded-[20px] border border-slate-200/80 bg-white p-4 shadow-[0_4px_18px_rgba(15,40,20,0.03)] sm:p-5">
-          <div className="flex items-start justify-between">
-            <div>
-              <h3 className="text-sm font-semibold">My Lead Status</h3>
-
-              <p className="mt-1 text-[10px] text-slate-400">
-                Current lead overview
-              </p>
-            </div>
-
-            <Link
-              href="/leads"
-              className="text-[10px] font-medium text-[#237738] transition hover:underline"
-            >
-              View Leads
-            </Link>
-          </div>
-
-          <div className="mt-6 space-y-4">
-            {isLeadsLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="animate-pulse space-y-1.5">
-                    <div className="flex justify-between">
-                      <div className="h-3 w-20 rounded bg-slate-100" />
-                      <div className="h-3 w-8 rounded bg-slate-100" />
-                    </div>
-                    <div className="h-2 rounded-full bg-slate-100" />
-                  </div>
-                ))}
-              </div>
-            ) : statusCards.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-400">
-                No status data available
-              </p>
-            ) : (
-              statusCards.map((card) => {
-                const percentage =
-                  totalLeads > 0
-                    ? Math.round((card.count / totalLeads) * 100)
-                    : 0;
-                return (
-                  <LeadStatus
-                    key={card.status_id}
-                    label={card.name}
-                    value={card.count}
-                    percentage={percentage}
-                    color={card.color}
-                  />
-                );
-              })
-            )}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-function QuickAction({
-  icon: Icon,
-  title,
-  href,
-}: {
-  icon: ElementType;
-  title: string;
-  href?: string;
-}) {
-  const content = (
-    <>
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e7f3e9] text-[#237638]">
-        <Icon size={18} />
-      </div>
-
-      <span className="text-center text-[9px] font-medium text-slate-700 sm:text-[11px]">
-        {title}
-      </span>
-    </>
-  );
-
-  const className =
-    "flex min-h-[85px] flex-col items-center justify-center gap-2 rounded-[16px] border border-slate-200/80 bg-white px-1 transition hover:border-green-200 hover:bg-green-50/40 sm:min-h-[90px]";
-
-  if (href) {
+  if (isError && !response) {
     return (
-      <Link href={href} className={className}>
-        {content}
-      </Link>
+      <DashboardErrorBanner
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
     );
   }
 
-  return (
-    <button type="button" className={className}>
-      {content}
-    </button>
+  const d = response?.data ?? {};
+  const summary = d.summary_cards;
+  const personalPerf = d.personal_performance;
+  const orderSummary = d.order_summary;
+  const conversion = d.conversion_summary;
+  const todaysFollowUps = toArray<DashboardFollowUpItem>(d.todays_follow_ups);
+  const overdueFollowUps = toArray<DashboardFollowUpItem>(
+    d.overdue_lead_follow_ups,
   );
-}
+  const overdueCount =
+    d.overdue_lead_follow_ups &&
+    !Array.isArray(d.overdue_lead_follow_ups) &&
+    typeof (d.overdue_lead_follow_ups as { count?: unknown }).count === "number"
+      ? (d.overdue_lead_follow_ups as { count: number }).count
+      : overdueFollowUps.length;
+  const orderFollowUps = toArray<DashboardOrderFollowUpItem>(d.order_follow_ups);
+  const orderFollowUpsCount =
+    d.order_follow_ups &&
+    !Array.isArray(d.order_follow_ups) &&
+    typeof d.order_follow_ups.count === "number"
+      ? d.order_follow_ups.count
+      : orderFollowUps.length;
+  const myLeadStatus = toArray<DashboardLeadPerformanceItem>(d.my_lead_status);
+  const monthlyRevenue = toArray<DashboardMonthlyRevenueItem>(d.monthly_revenue);
 
-function FollowUpItem({ lead }: { lead: LeadListItem }) {
-  const initials = lead.name
-    ? lead.name.trim().split(/\s+/).length >= 2
-      ? `${lead.name.trim().split(/\s+/)[0][0]}${lead.name.trim().split(/\s+/)[1][0]}`.toUpperCase()
-      : lead.name.slice(0, 2).toUpperCase()
-    : "?";
-
-  const statusColor = lead.status_color || "#3B82F6";
+  const totalRevenue =
+    personalPerf?.total_revenue ?? orderSummary?.total_revenue ?? 0;
+  const ordersCreated =
+    personalPerf?.orders_count ?? orderSummary?.total_orders ?? 0;
+  const thisMonthRevenue =
+    personalPerf?.this_month_revenue ?? orderSummary?.this_month_revenue ?? 0;
+  const todayRevenue =
+    personalPerf?.today_revenue ?? orderSummary?.today_revenue ?? 0;
+  const conversionRate =
+    conversion?.conversion_rate ?? personalPerf?.conversion_rate ?? 0;
+  const convertedLeads =
+    conversion?.converted_leads ?? personalPerf?.converted_leads ?? 0;
+  const totalLeads =
+    conversion?.total_leads ??
+    summary?.total_leads ??
+    0;
 
   return (
-    <div className="flex items-center gap-3 border-b border-slate-100 py-3.5 last:border-0">
-      <Link
-        href={`/lead-view/${lead.id}`}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white transition hover:opacity-90"
-        style={{ backgroundColor: statusColor }}
-      >
-        {initials}
-      </Link>
-
-      <div className="min-w-0 flex-1">
-        <Link
-          href={`/lead-view/${lead.id}`}
-          className="truncate text-xs font-semibold text-slate-900 transition hover:text-[#176b32]"
-        >
-          {lead.name}
-        </Link>
-
-        <div className="mt-1 flex items-center gap-2">
-          {lead.phone && (
-            <a
-              href={`tel:${lead.phone}`}
-              className="text-[10px] text-slate-400 transition hover:text-[#176b32]"
-            >
-              {lead.phone}
-            </a>
-          )}
-          {lead.status && (
-            <span
-              className="rounded-full px-1.5 py-0.5 text-[9px] font-semibold"
-              style={{
-                backgroundColor: `${statusColor}18`,
-                color: statusColor,
-              }}
-            >
-              {lead.status}
+    <main className="mx-auto w-full max-w-[1600px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
+      {/* Header & Global Month/Year Filter */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[20px] font-bold tracking-[-0.3px] text-slate-900 sm:text-[24px]">
+              Staff Dashboard
+            </h1>
+            <span className="inline-flex items-center rounded-full bg-[#edf8ef] px-2.5 py-0.5 text-[10px] font-semibold text-[#176b32]">
+              Personal View
             </span>
-          )}
-        </div>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-          <Clock3 size={12} className="text-slate-400" />
-          <span>{lead.next_follow_up || "-"}</span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            Welcome back, {user.name} · Personal leads, follow-ups &amp; performance
+          </p>
         </div>
 
-        {lead.phone && (
-          <a
-            href={`tel:${lead.phone}`}
-            aria-label={`Call ${lead.name}`}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e5f2e7] text-[#287b3a] transition hover:bg-[#287b3a] hover:text-white"
-          >
-            <Phone size={12} />
-          </a>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function LeadStatus({
-  label,
-  value,
-  percentage,
-  color,
-}: {
-  label: string;
-  value: number;
-  percentage: number;
-  color?: string;
-}) {
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="text-[11px] text-slate-500">{label}</span>
-
-        <span className="text-xs font-semibold text-slate-900">{value}</span>
-      </div>
-
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-        <div
-          className="h-full rounded-full transition-all duration-300"
-          style={{
-            width: `${percentage}%`,
-            backgroundColor: color || "#32924a",
-          }}
+        <MonthYearFilter
+          month={month}
+          year={year}
+          onMonthChange={setMonth}
+          onYearChange={setYear}
+          onRefresh={() => refetch()}
+          isFetching={isFetching}
         />
       </div>
-    </div>
+
+      {/* Section 1: MY CORE KPIS */}
+      <div className="mt-5">
+        <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#176b32]">
+          My Core KPIs
+        </p>
+        <section
+          className={`grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4 ${
+            isFetching ? "opacity-75 transition-opacity" : ""
+          }`}
+        >
+          <CoreKpiCard
+            icon={UserPlus}
+            iconClass="bg-blue-50 text-blue-600"
+            label="New Leads"
+            value={summary?.new_leads ?? 0}
+            badgeText="Active"
+          />
+          <CoreKpiCard
+            icon={PhoneCall}
+            iconClass="bg-emerald-50 text-emerald-600"
+            label="Follow-ups"
+            value={summary?.follow_ups ?? summary?.follow_ups_today ?? 0}
+            badgeText="Today"
+          />
+          <CoreKpiCard
+            icon={CheckCircle2}
+            iconClass="bg-violet-50 text-violet-600"
+            label="Confirmed"
+            value={summary?.confirmed_leads ?? 0}
+            badgeText="Order"
+          />
+          <CoreKpiCard
+            icon={Target}
+            iconClass="bg-amber-50 text-amber-600"
+            label="Total Leads"
+            value={summary?.total_leads ?? 0}
+            badgeText="Pipeline"
+          />
+        </section>
+      </div>
+
+      {/* Section 2: PERSONAL PERFORMANCE & ALERTS */}
+      <div className="mt-5">
+        <p className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#176b32]">
+          Personal Performance &amp; Alerts
+        </p>
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+            <p className="text-[11px] font-medium text-slate-500">
+              Total Revenue Earned
+            </p>
+            <p className="mt-2 text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {formatCurrency(totalRevenue)}
+            </p>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {ordersCreated} {ordersCreated === 1 ? "order" : "orders"} created
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+            <p className="text-[11px] font-medium text-slate-500">
+              This Month Revenue
+            </p>
+            <p className="mt-2 text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {formatCurrency(thisMonthRevenue)}
+            </p>
+            <p className="mt-1.5 text-[11px] font-medium text-emerald-600">
+              Today: {formatCurrency(todayRevenue)}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium text-slate-500">
+                My Conversion Rate
+              </p>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                Rate
+              </span>
+            </div>
+            <p className="mt-2 text-lg font-bold tracking-tight text-slate-900 sm:text-2xl">
+              {Number(conversionRate).toFixed(1)}%
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-emerald-600 transition-all"
+                style={{
+                  width: `${Math.min(100, Math.max(0, Number(conversionRate) || 0))}%`,
+                }}
+              />
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {convertedLeads} of {totalLeads} leads converted
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium text-slate-500">
+                Overdue Follow-ups
+              </p>
+              <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600">
+                Action
+              </span>
+            </div>
+            <p className="mt-2 text-lg font-bold tracking-tight text-rose-600 sm:text-2xl">
+              {overdueCount}
+            </p>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              Missed before today
+            </p>
+          </div>
+        </section>
+      </div>
+
+      {/* Section 3: Today's Follow-ups & My Lead Status */}
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {/* Today's Follow-ups */}
+        <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
+                Today&apos;s Follow-ups
+              </h3>
+              <p className="text-xs text-slate-500">
+                {todaysFollowUps.length}{" "}
+                {todaysFollowUps.length === 1 ? "follow-up" : "follow-ups"}{" "}
+                scheduled today
+              </p>
+            </div>
+            <Link
+              href="/leads/follow-ups"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+            >
+              View All
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {todaysFollowUps.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-10 text-center">
+              <CalendarClock className="h-8 w-8 text-slate-300" />
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                No follow-ups scheduled for today
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {todaysFollowUps.map((item) => {
+                const { label, color } = resolveFollowUpStatus(item);
+                const displayName =
+                  item.customer_name || item.name || "Unnamed Lead";
+                const metaParts = [
+                  item.lead_code,
+                  item.phone,
+                  item.next_follow_up_time || item.next_follow_up,
+                ].filter(Boolean);
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/lead-view/${item.id}`}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition hover:border-emerald-200 hover:bg-emerald-50/30"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {displayName}
+                      </p>
+                      {metaParts.length > 0 && (
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {metaParts.join(" · ")}
+                        </p>
+                      )}
+                      {item.remarks && (
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                          {item.remarks}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                      style={{
+                        backgroundColor: color ? `${color}18` : "#eff6ff",
+                        color: color || "#2563eb",
+                      }}
+                    >
+                      {label}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* My Lead Status */}
+        <LeadProgressListCard
+          title="My Lead Status"
+          subtitle="Current lead overview"
+          actionHref="/leads"
+          actionLabel="View Leads"
+          items={myLeadStatus}
+        />
+      </div>
+
+      {/* Section 4: Overdue Lead Follow-ups & Order Follow-ups */}
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {/* Overdue Lead Follow-ups */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
+                Overdue Lead Follow-ups
+              </h3>
+              <p className="text-xs text-slate-500">
+                Incomplete follow-ups scheduled before today
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-600">
+              {overdueCount} Overdue
+            </span>
+          </div>
+
+          {overdueFollowUps.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-8 text-center">
+              <AlertCircle className="h-7 w-7 text-slate-300" />
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                No overdue follow-ups
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {overdueFollowUps.map((item) => {
+                const displayName =
+                  item.customer_name || item.name || "Unnamed Lead";
+                const dueLabel =
+                  item.next_follow_up ||
+                  [item.next_follow_up_date, item.next_follow_up_time]
+                    .filter(Boolean)
+                    .join(", ");
+                const metaParts = [
+                  item.lead_code,
+                  item.phone,
+                  dueLabel ? `Due: ${dueLabel}` : null,
+                ].filter(Boolean);
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/lead-view/${item.id}`}
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/40 p-3.5 transition hover:border-rose-200 hover:bg-rose-50/70 sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {displayName}
+                      </p>
+                      {metaParts.length > 0 && (
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {metaParts.join(" · ")}
+                        </p>
+                      )}
+                      {item.remarks && (
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                          {item.remarks}
+                        </p>
+                      )}
+                    </div>
+                    {typeof item.days_overdue === "number" && (
+                      <span className="w-fit shrink-0 rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                        {item.days_overdue}{" "}
+                        {item.days_overdue === 1 ? "day" : "days"} overdue
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Order Follow-ups */}
+        <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_12px_rgba(15,40,20,0.03)] sm:p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 sm:text-base">
+                Order Follow-ups
+              </h3>
+              <p className="text-xs text-slate-500">
+                {orderFollowUpsCount}{" "}
+                {orderFollowUpsCount === 1 ? "order follow-up" : "order follow-ups"}{" "}
+                requiring attention
+              </p>
+            </div>
+            <Link
+              href="/orders/follow-ups"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700"
+            >
+              View All
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {orderFollowUps.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 py-8 text-center">
+              <PackageCheck className="h-7 w-7 text-slate-300" />
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                No order follow-ups pending
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {orderFollowUps.map((item) => {
+                const statusName =
+                  typeof item.status === "object"
+                    ? item.status?.name
+                    : item.status;
+                const typeLabel = item.followup_type
+                  ? item.followup_type.replace(/_/g, " ")
+                  : null;
+                const scheduledLabel = [
+                  item.scheduled_date,
+                  item.scheduled_time,
+                ]
+                  .filter(Boolean)
+                  .join(", ");
+                const metaParts = [
+                  item.reference_number,
+                  item.phone,
+                  scheduledLabel ? `Scheduled: ${scheduledLabel}` : null,
+                ].filter(Boolean);
+
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/orders/${item.order_id}`}
+                    className={`flex flex-col justify-between gap-2 rounded-xl border p-3.5 transition sm:flex-row sm:items-center ${
+                      item.is_overdue
+                        ? "border-amber-200/80 bg-amber-50/40 hover:border-amber-300 hover:bg-amber-50/70"
+                        : "border-slate-100 bg-slate-50/50 hover:border-emerald-200 hover:bg-emerald-50/30"
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {item.customer_name || "Customer"}
+                        </p>
+                        {typeLabel && (
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium capitalize text-slate-600">
+                            {typeLabel}
+                          </span>
+                        )}
+                      </div>
+                      {metaParts.length > 0 && (
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {metaParts.join(" · ")}
+                        </p>
+                      )}
+                      {item.remarks && (
+                        <p className="mt-1 line-clamp-2 text-xs text-slate-600">
+                          {item.remarks}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      {item.is_overdue &&
+                        typeof item.days_overdue === "number" &&
+                        item.days_overdue > 0 && (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            {item.days_overdue}d overdue
+                          </span>
+                        )}
+                      {statusName && (
+                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                          {statusName}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Section 5: My Monthly Revenue & My Order & Payment Summary */}
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <MonthlyRevenueChartCard
+          title="My Monthly Revenue"
+          subtitle="Last 6 months personal orders & revenue"
+          items={monthlyRevenue}
+          totalAmount={totalRevenue}
+        />
+
+        <OrderPaymentSummaryCard
+          title="My Order & Payment Summary"
+          subtitle="Your orders by status & payment split"
+          orderSummary={orderSummary}
+        />
+      </div>
+    </main>
   );
 }

@@ -63,6 +63,12 @@ import type {
   ViewCustomerData,
   ViewCustomerResponse,
 } from "@/types/customer";
+import type {
+  DashboardParams,
+  DashboardResponse,
+  StaffLeaderboardParams,
+  StaffLeaderboardResponse,
+} from "@/types/dashboard";
 
 // ============================================================
 // LEADS API
@@ -996,5 +1002,52 @@ export const updateCustomer = async (
     "/update-customer",
     body,
   );
+  return response.data;
+};
+
+// ============================================================
+// DASHBOARD API
+// ============================================================
+
+/**
+ * Fetch role-based dashboard data (super_admin or staff)
+ * GET /dashboard?month=&year=
+ */
+export const getDashboard = async (
+  params?: DashboardParams,
+): Promise<DashboardResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params?.month !== undefined && params.month !== "") {
+    queryParams.set("month", String(params.month));
+  }
+  if (params?.year !== undefined && params.year !== "") {
+    queryParams.set("year", String(params.year));
+  }
+
+  const qs = queryParams.toString();
+  const url = qs ? `/dashboard?${qs}` : "/dashboard";
+  const response = await api.get<DashboardResponse>(url);
+  return response.data;
+};
+
+/**
+ * Fetch Staff Leaderboard (Super Admin Only)
+ * GET /dashboard/staff-leaderboard?date=YYYY-MM-DD
+ */
+export const getStaffLeaderboard = async (
+  params?: StaffLeaderboardParams,
+): Promise<StaffLeaderboardResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params?.date) {
+    queryParams.set("date", params.date);
+  }
+
+  const qs = queryParams.toString();
+  const url = qs
+    ? `/dashboard/staff-leaderboard?${qs}`
+    : "/dashboard/staff-leaderboard";
+  const response = await api.get<StaffLeaderboardResponse>(url);
   return response.data;
 };
