@@ -557,6 +557,7 @@ export const login = async (credentials: {
     };
 
     sessionStorage.setItem("greenvedha_user", JSON.stringify(sessionUser));
+    localStorage.setItem("greenvedha_user", JSON.stringify(sessionUser));
   }
 
   return resData;
@@ -577,6 +578,7 @@ export const logout = async (): Promise<LogoutApiResponse | void> => {
       sessionStorage.removeItem("greenvedha_token");
       localStorage.removeItem("greenvedha_token");
       sessionStorage.removeItem("greenvedha_user");
+      localStorage.removeItem("greenvedha_user");
     }
   }
 };

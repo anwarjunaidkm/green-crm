@@ -56,7 +56,8 @@ export function useEmployeeList(params: EmployeeListParams = {}) {
     queryKey: [...staffKeys.lists(), { search, page, per_page }],
     queryFn: () => getEmployeeList({ search, page, per_page }),
     placeholderData: (previousData) => previousData,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

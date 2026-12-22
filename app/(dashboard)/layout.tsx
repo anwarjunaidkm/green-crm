@@ -30,7 +30,9 @@ function getStoredUser(): User | null {
   }
 
   try {
-    const storedUser = sessionStorage.getItem("greenvedha_user");
+    const storedUser =
+      sessionStorage.getItem("greenvedha_user") ||
+      localStorage.getItem("greenvedha_user");
 
     if (!storedUser) {
       return null;
