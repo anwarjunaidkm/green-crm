@@ -27,7 +27,8 @@ export function useCustomerList(params: CustomerListParams) {
     queryKey: customerKeys.list(params),
     queryFn: () => getCustomerList(params),
     placeholderData: (previousData) => previousData,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

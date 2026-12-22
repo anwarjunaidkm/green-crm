@@ -14,7 +14,9 @@ function getStoredUser(): User | null {
   }
 
   try {
-    const storedUser = sessionStorage.getItem("greenvedha_user");
+    const storedUser =
+      sessionStorage.getItem("greenvedha_user") ||
+      localStorage.getItem("greenvedha_user");
 
     if (!storedUser) {
       return null;
@@ -24,6 +26,7 @@ function getStoredUser(): User | null {
 
     if (parsedUser.role !== "staff" && parsedUser.role !== "super_admin") {
       sessionStorage.removeItem("greenvedha_user");
+      localStorage.removeItem("greenvedha_user");
 
       return null;
     }
@@ -31,6 +34,7 @@ function getStoredUser(): User | null {
     return parsedUser;
   } catch {
     sessionStorage.removeItem("greenvedha_user");
+    localStorage.removeItem("greenvedha_user");
 
     return null;
   }

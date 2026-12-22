@@ -61,7 +61,8 @@ export function useProductList(params: ProductListParams = {}) {
     ],
     queryFn: () => getProductList({ page, per_page, search, status, filter }),
     placeholderData: (previousData) => previousData,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

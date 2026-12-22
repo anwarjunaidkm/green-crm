@@ -756,7 +756,8 @@ export default function LeadContainer() {
                     {/* CLICKABLE ROW TO VIEW DETAILS */}
                     <Link
                       href={`/lead-view/${lead.id}`}
-                      className="block px-3 py-3 pr-[76px] transition hover:bg-slate-50 active:bg-slate-50"
+                      prefetch={false}
+                      className="block touch-manipulation px-3 py-3 pr-[76px] transition hover:bg-slate-50 active:bg-slate-50"
                     >
                       <div className="grid grid-cols-[40px_minmax(85px,0.9fr)_minmax(110px,1.25fr)] items-start gap-2">
                         {/* AVATAR */}
@@ -859,13 +860,12 @@ export default function LeadContainer() {
                     </div>
 
                     {/* VIEW ARROW */}
-                    <Link
-                      href={`/lead-view/${lead.id}`}
-                      aria-label={`Open ${lead.name}`}
-                      className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[#8090ae] transition hover:bg-slate-100"
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[#8090ae]"
                     >
                       <ChevronRight size={12} />
-                    </Link>
+                    </span>
                   </div>
                 );
               })}

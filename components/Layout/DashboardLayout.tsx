@@ -2,6 +2,7 @@
 
 import { useRef, useState, useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Bell, ChevronRight, LogOut, Search, User } from "lucide-react";
 
 import SidebarMenu from "@/components/SidebarMenu/SidebarMenu";
@@ -24,6 +25,7 @@ export default function DashboardLayout({
   description = "Welcome back",
 }: DashboardLayoutProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -62,6 +64,7 @@ export default function DashboardLayout({
     } catch (err) {
       console.error("Logout failed:", err);
     } finally {
+      queryClient.clear();
       setIsLoggingOut(false);
       router.push("/");
     }

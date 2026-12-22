@@ -55,7 +55,8 @@ export function useLeadList(params: LeadListParams) {
     queryKey: leadKeys.list(params),
     queryFn: () => getLeadList(params),
     placeholderData: (previousData) => previousData,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 

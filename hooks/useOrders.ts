@@ -42,7 +42,8 @@ export function useOrderList(params: OrderListParams) {
     queryKey: orderKeys.list(params),
     queryFn: () => getOrderList(params),
     placeholderData: (previousData) => previousData,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 }
 
