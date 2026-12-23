@@ -106,12 +106,7 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
             icon: UserRound,
             description: "Client directory & customer management",
           },
-          {
-            label: "Activity",
-            href: "/activity",
-            icon: FileText,
-            description: "Audit trail & system logs",
-          },
+
           {
             label: "Settings",
             href: "/settings",
@@ -138,12 +133,12 @@ export default function MobileBottomNav({ role }: MobileBottomNavProps) {
             icon: Package,
             description: "Catalog & product list",
           },
-          {
-            label: "Settings",
-            href: "/settings",
-            icon: Settings,
-            description: "Account settings",
-          },
+          // {
+          //   label: "Settings",
+          //   href: "/settings",
+          //   icon: Settings,
+          //   description: "Account settings",
+          // },
         ];
 
   const isActive = (href: string) => {

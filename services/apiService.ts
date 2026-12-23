@@ -69,6 +69,12 @@ import type {
   StaffLeaderboardParams,
   StaffLeaderboardResponse,
 } from "@/types/dashboard";
+import type {
+  EmployeePerformanceListParams,
+  EmployeePerformanceListResponse,
+  EmployeePerformanceViewParams,
+  EmployeePerformanceViewResponse,
+} from "@/types/report";
 
 // ============================================================
 // LEADS API
@@ -980,9 +986,7 @@ export const viewCustomer = async (
   if (response.data?.status && response.data?.data) {
     return response.data.data;
   }
-  throw new Error(
-    response.data?.message || "Failed to load customer details.",
-  );
+  throw new Error(response.data?.message || "Failed to load customer details.");
 };
 
 /**
@@ -996,7 +1000,10 @@ export const updateCustomer = async (
     id: Number(payload.id),
     name: payload.name.trim(),
     phone: payload.phone.trim(),
-    email: payload.email && payload.email.trim() ? payload.email.trim().toLowerCase() : null,
+    email:
+      payload.email && payload.email.trim()
+        ? payload.email.trim().toLowerCase()
+        : null,
     delivery_address: payload.delivery_address.trim(),
   };
 
@@ -1051,5 +1058,63 @@ export const getStaffLeaderboard = async (
     ? `/dashboard/staff-leaderboard?${qs}`
     : "/dashboard/staff-leaderboard";
   const response = await api.get<StaffLeaderboardResponse>(url);
+  return response.data;
+};
+
+// ============================================================
+// REPORTS API (SUPER ADMIN ONLY)
+// ============================================================
+
+/**
+ * Fetch Employee Performance Report List
+ * GET /reports/employee-performance
+ */
+export const getEmployeePerformanceList = async (
+  params: EmployeePerformanceListParams = {},
+): Promise<EmployeePerformanceListResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params.from) queryParams.set("from", params.from);
+  if (params.to) queryParams.set("to", params.to);
+  if (params.search?.trim()) queryParams.set("search", params.search.trim());
+  if (params.department_id !== undefined && params.department_id !== "") {
+    queryParams.set("department_id", String(params.department_id));
+  }
+  if (params.designation_id !== undefined && params.designation_id !== "") {
+    queryParams.set("designation_id", String(params.designation_id));
+  }
+  if (params.status !== undefined && params.status !== "") {
+    queryParams.set("status", String(params.status));
+  }
+  if (params.sort_by) queryParams.set("sort_by", params.sort_by);
+  if (params.sort_dir) queryParams.set("sort_dir", params.sort_dir);
+  queryParams.set("page", String(params.page ?? 1));
+  queryParams.set("per_page", String(params.per_page ?? 15));
+
+  const response = await api.get<EmployeePerformanceListResponse>(
+    `/reports/employee-performance?${queryParams.toString()}`,
+  );
+  return response.data;
+};
+
+/**
+ * Fetch Employee Performance Report View
+ * GET /reports/employee-performance/{id}
+ */
+export const getEmployeePerformanceView = async (
+  id: string | number,
+  params: EmployeePerformanceViewParams = {},
+): Promise<EmployeePerformanceViewResponse> => {
+  const queryParams = new URLSearchParams();
+
+  if (params.from) queryParams.set("from", params.from);
+  if (params.to) queryParams.set("to", params.to);
+
+  const qs = queryParams.toString();
+  const url = qs
+    ? `/reports/employee-performance/${id}?${qs}`
+    : `/reports/employee-performance/${id}`;
+
+  const response = await api.get<EmployeePerformanceViewResponse>(url);
   return response.data;
 };
