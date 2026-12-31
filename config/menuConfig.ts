@@ -146,17 +146,17 @@ export const menuItems: MenuItem[] = [
     roles: ["super_admin"],
   },
 
-  {
-    label: "Activity",
-    href: "/activity",
-    icon: FileText,
-    roles: ["super_admin"],
-  },
+  // {
+  //   label: "Activity",
+  //   href: "/activity",
+  //   icon: FileText,
+  //   roles: ["super_admin"],
+  // },
 
-  {
-    label: "Settings",
-    href: "/settings",
-    icon: Settings,
-    roles: ["super_admin"],
-  },
+  // {
+  //   label: "Settings",
+  //   href: "/settings",
+  //   icon: Settings,
+  //   roles: ["super_admin"],
+  // },
 ];
