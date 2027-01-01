@@ -13,40 +13,50 @@ import type {
   DashboardOrderSummary,
 } from "@/types/dashboard";
 
-export function MonthYearFilter({
-  month,
-  year,
-  onMonthChange,
-  onYearChange,
+export function DateRangeFilter({
+  fromDate,
+  toDate,
+  onFromChange,
+  onToChange,
   onRefresh,
   isFetching = false,
 }: {
-  month: number;
-  year: number;
-  onMonthChange: (m: number) => void;
-  onYearChange: (y: number) => void;
+  fromDate: Date | null;
+  toDate: Date | null;
+  onFromChange: (date: Date | null) => void;
+  onToChange: (date: Date | null) => void;
   onRefresh: () => void;
   isFetching?: boolean;
 }) {
-  const selectedDate = new Date(year, month - 1, 1);
-
-  const handleDateChange = (date: Date | null) => {
-    if (!date) return;
-    onYearChange(date.getFullYear());
-    onMonthChange(date.getMonth() + 1);
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
+      <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-sm focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
         <CalendarDays size={14} className="shrink-0 text-slate-500" />
         <DatePicker
-          selected={selectedDate}
-          onChange={handleDateChange}
-          dateFormat="MMMM yyyy"
-          showMonthYearPicker
-          ariaLabelledBy="month-year-filter"
-          className="w-[125px] cursor-pointer bg-transparent text-xs font-medium text-slate-700 outline-none"
+          selected={fromDate}
+          onChange={(date: Date | null) => onFromChange(date)}
+          selectsStart
+          startDate={fromDate ?? undefined}
+          endDate={toDate ?? undefined}
+          maxDate={toDate ?? undefined}
+          dateFormat="dd MMM yyyy"
+          isClearable
+          placeholderText="From date"
+          className="w-[105px] cursor-pointer bg-transparent pr-4 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
+          popperPlacement="bottom-end"
+        />
+        <span className="text-slate-300">-</span>
+        <DatePicker
+          selected={toDate}
+          onChange={(date: Date | null) => onToChange(date)}
+          selectsEnd
+          startDate={fromDate ?? undefined}
+          endDate={toDate ?? undefined}
+          minDate={fromDate ?? undefined}
+          dateFormat="dd MMM yyyy"
+          isClearable
+          placeholderText="To date"
+          className="w-[105px] cursor-pointer bg-transparent pr-4 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
           popperPlacement="bottom-end"
         />
       </div>

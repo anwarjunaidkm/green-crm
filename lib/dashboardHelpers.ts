@@ -29,6 +29,22 @@ export function getInitials(name?: string | null): string {
   return name.slice(0, 2).toUpperCase();
 }
 
+export function getCurrentMonthRange(): { from: Date; to: Date } {
+  const now = new Date();
+  return {
+    from: new Date(now.getFullYear(), now.getMonth(), 1),
+    to: new Date(now.getFullYear(), now.getMonth() + 1, 0),
+  };
+}
+
+export function formatDateYmd(date: Date | null): string | undefined {
+  if (!date) return undefined;
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function toArray<T>(val: unknown): T[] {
   if (Array.isArray(val)) return val as T[];
   if (val && typeof val === "object") {

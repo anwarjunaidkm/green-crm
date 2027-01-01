@@ -14,6 +14,7 @@ import {
   MessageCircle,
   MessageSquare,
   MoreHorizontal,
+  Package,
   Pencil,
   Phone,
   RefreshCw,
@@ -60,6 +61,16 @@ export default function LeadView({ data }: LeadViewProps) {
   const assignedTo = basic.assigned_to || "-";
   const createdBy = basic.created_by || "";
   const source = basic.lead_channel || basic.source || "-";
+  const rawProduct =
+    basic.product_name || basic.product || data.product || null;
+  const productName = (() => {
+    if (!rawProduct) return "";
+    if (typeof rawProduct === "string") return rawProduct.trim();
+    if (typeof rawProduct === "object") {
+      return (rawProduct.name || rawProduct.item_code || "").trim();
+    }
+    return String(rawProduct).trim();
+  })();
   const statusName = basic.lead_status || "New";
   const statusColor = basic.lead_status_color || "#3B82F6";
 
@@ -121,28 +132,30 @@ export default function LeadView({ data }: LeadViewProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/lead-view/${id}/edit`}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#176b32]"
-            >
-              <Pencil size={14} />
-              Edit
-            </Link>
+          {!isOrderCreated && (
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/lead-view/${id}/edit`}
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#176b32]"
+              >
+                <Pencil size={14} />
+                Edit
+              </Link>
 
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteError("");
-                setShowDeleteModal(true);
-              }}
-              title="Delete Lead"
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-[11px] font-medium text-red-600 transition hover:bg-red-50 hover:border-red-300"
-            >
-              <Trash2 size={14} />
-              Delete
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError("");
+                  setShowDeleteModal(true);
+                }}
+                title="Delete Lead"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-[11px] font-medium text-red-600 transition hover:bg-red-50 hover:border-red-300"
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -244,6 +257,7 @@ export default function LeadView({ data }: LeadViewProps) {
             email={email}
             assignedTo={assignedTo}
             source={source}
+            productName={productName}
             remarks={basic.remarks}
           />
 
@@ -293,6 +307,7 @@ export default function LeadView({ data }: LeadViewProps) {
               email={email}
               assignedTo={assignedTo}
               source={source}
+              productName={productName}
               remarks={basic.remarks}
             />
 
@@ -372,6 +387,9 @@ export default function LeadView({ data }: LeadViewProps) {
                 )}
                 <SmallMeta label="Assigned To" value={assignedTo} />
                 <SmallMeta label="Source" value={source} />
+                {productName && (
+                  <SmallMeta label="Product" value={productName} />
+                )}
               </div>
             </section>
           </div>
@@ -486,12 +504,14 @@ function LeadInformation({
   email,
   assignedTo,
   source,
+  productName,
   remarks,
 }: {
   phone: string;
   email: string;
   assignedTo: string;
   source: string;
+  productName?: string;
   remarks?: string;
 }) {
   return (
@@ -533,6 +553,10 @@ function LeadInformation({
           label="Source / Channel"
           value={source || "-"}
         />
+
+        {productName && (
+          <InformationRow icon={Package} label="Product" value={productName} />
+        )}
 
         {remarks && (
           <InformationRow icon={FileText} label="Remarks" value={remarks} />

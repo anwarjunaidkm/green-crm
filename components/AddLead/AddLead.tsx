@@ -455,7 +455,8 @@ export default function AddLead() {
               <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <SectionTitle
                   number="4"
-                  title="Lead Source & Status (Optional)"
+                  title="Lead Source & Status"
+                  required
                 />
 
                 <div className="mt-4 space-y-4">
@@ -529,7 +530,8 @@ export default function AddLead() {
                       htmlFor="lead_status_id"
                       className="mb-1.5 flex items-center gap-1 text-[9px] font-medium text-slate-500"
                     >
-                      Initial Lead Status (Optional)
+                      Status
+                      <span className="text-red-500">*</span>
                     </label>
 
                     <div className="relative">
@@ -543,19 +545,16 @@ export default function AddLead() {
                         name="lead_status_id"
                         value={form.lead_status_id}
                         onChange={handleChange}
-                        disabled={isLoadingFilters}
-                        className={`h-11 w-full appearance-none rounded-lg border pl-9 pr-8 text-[11px] font-medium text-[#0b1d48] outline-none transition focus:ring-2 ${
-                          errors.lead_status_id
-                            ? "border-red-300 bg-red-50/40 focus:border-red-400 focus:ring-red-100"
-                            : "border-slate-200 bg-white focus:border-blue-500 focus:ring-blue-100"
-                        }`}
+                        disabled
+                        required
+                        className="h-11 w-full cursor-not-allowed appearance-none rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-8 text-[11px] font-medium text-slate-600 outline-none"
                       >
                         <option value="">
                           {isLoadingFilters
                             ? "Loading statuses..."
                             : filters.lead_statuses.length === 0
                               ? "No statuses available"
-                              : "Select lead status (Optional)"}
+                              : "New"}
                         </option>
                         {filters.lead_statuses.map((st) => (
                           <option key={st.id} value={st.id}>

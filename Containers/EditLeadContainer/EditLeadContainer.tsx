@@ -144,6 +144,8 @@ export default function EditLeadContainer({
     <EditLead
       lead={viewData.data.basic_details}
       channels={filtersData?.lead_channels ?? []}
+      products={filtersData?.products ?? []}
+      statuses={filtersData?.lead_statuses ?? []}
     />
   );
 }
