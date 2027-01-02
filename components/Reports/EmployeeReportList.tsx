@@ -3,11 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 import {
   ArrowDownUp,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -15,6 +12,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+
+import { DateRangeFilter } from "@/components/Home/DashboardWidgets";
 
 import { useEmployeePerformanceList } from "@/hooks/useReports";
 import { useEmployeeFilters } from "@/hooks/useStaff";
@@ -140,54 +139,20 @@ export default function EmployeeReportList() {
         </div>
 
         {/* DATE RANGE + REFRESH */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs">
-            <CalendarDays size={13} className="shrink-0 text-slate-500" />
-            <DatePicker
-              selected={fromDate}
-              onChange={(date: Date | null) => {
-                setFromDate(date);
-                setPage(1);
-              }}
-              selectsStart
-              startDate={fromDate ?? undefined}
-              endDate={toDate ?? undefined}
-              dateFormat="dd MMM yyyy"
-              isClearable
-              placeholderText="From date"
-              className="w-[95px] cursor-pointer bg-transparent pr-4 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400"
-            />
-            <span className="text-slate-300">-</span>
-            <DatePicker
-              selected={toDate}
-              onChange={(date: Date | null) => {
-                setToDate(date);
-                setPage(1);
-              }}
-              selectsEnd
-              startDate={fromDate ?? undefined}
-              endDate={toDate ?? undefined}
-              minDate={fromDate ?? undefined}
-              dateFormat="dd MMM yyyy"
-              isClearable
-              placeholderText="To date"
-              className="w-[95px] cursor-pointer bg-transparent pr-4 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            title="Refresh report"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={14}
-              className={isFetching ? "animate-spin text-[#176b32]" : ""}
-            />
-          </button>
-        </div>
+        <DateRangeFilter
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromChange={(date) => {
+            setFromDate(date);
+            setPage(1);
+          }}
+          onToChange={(date) => {
+            setToDate(date);
+            setPage(1);
+          }}
+          onRefresh={() => refetch()}
+          isFetching={isFetching}
+        />
       </div>
 
       {/* SUMMARY KPI CARDS */}

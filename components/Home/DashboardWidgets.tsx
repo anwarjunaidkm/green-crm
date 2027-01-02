@@ -29,9 +29,9 @@ export function DateRangeFilter({
   isFetching?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-sm focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
-        <CalendarDays size={14} className="shrink-0 text-slate-500" />
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1.5 sm:flex sm:w-auto sm:gap-2">
+      <div className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
+        <CalendarDays size={13} className="shrink-0 text-slate-500" />
         <DatePicker
           selected={fromDate}
           onChange={(date: Date | null) => onFromChange(date)}
@@ -39,13 +39,18 @@ export function DateRangeFilter({
           startDate={fromDate ?? undefined}
           endDate={toDate ?? undefined}
           maxDate={toDate ?? undefined}
-          dateFormat="dd MMM yyyy"
+          dateFormat="dd MMM yy"
           isClearable
           placeholderText="From date"
-          className="w-[105px] cursor-pointer bg-transparent pr-4 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
-          popperPlacement="bottom-end"
+          wrapperClassName="min-w-0 flex-1"
+          className="w-full min-w-0 cursor-pointer bg-transparent pr-6 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400 sm:w-[100px] sm:text-xs"
+          popperPlacement="bottom-start"
+          popperClassName="!z-50"
         />
-        <span className="text-slate-300">-</span>
+      </div>
+
+      <div className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
+        <CalendarDays size={13} className="shrink-0 text-slate-500" />
         <DatePicker
           selected={toDate}
           onChange={(date: Date | null) => onToChange(date)}
@@ -53,11 +58,13 @@ export function DateRangeFilter({
           startDate={fromDate ?? undefined}
           endDate={toDate ?? undefined}
           minDate={fromDate ?? undefined}
-          dateFormat="dd MMM yyyy"
+          dateFormat="dd MMM yy"
           isClearable
           placeholderText="To date"
-          className="w-[105px] cursor-pointer bg-transparent pr-4 text-xs font-medium text-slate-700 outline-none placeholder:text-slate-400"
+          wrapperClassName="min-w-0 flex-1"
+          className="w-full min-w-0 cursor-pointer bg-transparent pr-6 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400 sm:w-[100px] sm:text-xs"
           popperPlacement="bottom-end"
+          popperClassName="!z-50"
         />
       </div>
 
@@ -65,8 +72,8 @@ export function DateRangeFilter({
         type="button"
         onClick={onRefresh}
         disabled={isFetching}
-        title="Refresh dashboard"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+        title="Refresh"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
       >
         <RefreshCw
           size={14}
