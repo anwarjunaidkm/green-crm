@@ -5,14 +5,15 @@ import { getDashboard, getStaffLeaderboard } from "@/services/apiService";
 import type {
   DashboardParams,
   DashboardResponse,
+  StaffLeaderboardParams,
   StaffLeaderboardResponse,
 } from "@/types/dashboard";
 
 export const dashboardKeys = {
   all: ["dashboard"] as const,
   filtered: (params: DashboardParams) => [...dashboardKeys.all, params] as const,
-  staffLeaderboard: (date?: string) =>
-    [...dashboardKeys.all, "staff-leaderboard", date] as const,
+  staffLeaderboard: (params: StaffLeaderboardParams) =>
+    [...dashboardKeys.all, "staff-leaderboard", params] as const,
 };
 
 export function useDashboard(params: DashboardParams = {}) {
@@ -24,10 +25,10 @@ export function useDashboard(params: DashboardParams = {}) {
   });
 }
 
-export function useStaffLeaderboard(date?: string) {
+export function useStaffLeaderboard(params: StaffLeaderboardParams = {}) {
   return useQuery<StaffLeaderboardResponse>({
-    queryKey: dashboardKeys.staffLeaderboard(date),
-    queryFn: () => getStaffLeaderboard(date ? { date } : undefined),
+    queryKey: dashboardKeys.staffLeaderboard(params),
+    queryFn: () => getStaffLeaderboard(params),
     staleTime: 0,
     refetchOnMount: "always",
   });

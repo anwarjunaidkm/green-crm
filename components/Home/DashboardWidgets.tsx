@@ -13,41 +13,58 @@ import type {
   DashboardOrderSummary,
 } from "@/types/dashboard";
 
-export function MonthYearFilter({
-  month,
-  year,
-  onMonthChange,
-  onYearChange,
+export function DateRangeFilter({
+  fromDate,
+  toDate,
+  onFromChange,
+  onToChange,
   onRefresh,
   isFetching = false,
 }: {
-  month: number;
-  year: number;
-  onMonthChange: (m: number) => void;
-  onYearChange: (y: number) => void;
+  fromDate: Date | null;
+  toDate: Date | null;
+  onFromChange: (date: Date | null) => void;
+  onToChange: (date: Date | null) => void;
   onRefresh: () => void;
   isFetching?: boolean;
 }) {
-  const selectedDate = new Date(year, month - 1, 1);
-
-  const handleDateChange = (date: Date | null) => {
-    if (!date) return;
-    onYearChange(date.getFullYear());
-    onMonthChange(date.getMonth() + 1);
-  };
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 shadow-sm focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
-        <CalendarDays size={14} className="shrink-0 text-slate-500" />
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-1.5 sm:flex sm:w-auto sm:gap-2">
+      <div className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
+        <CalendarDays size={13} className="shrink-0 text-slate-500" />
         <DatePicker
-          selected={selectedDate}
-          onChange={handleDateChange}
-          dateFormat="MMMM yyyy"
-          showMonthYearPicker
-          ariaLabelledBy="month-year-filter"
-          className="w-[125px] cursor-pointer bg-transparent text-xs font-medium text-slate-700 outline-none"
+          selected={fromDate}
+          onChange={(date: Date | null) => onFromChange(date)}
+          selectsStart
+          startDate={fromDate ?? undefined}
+          endDate={toDate ?? undefined}
+          maxDate={toDate ?? undefined}
+          dateFormat="dd MMM yy"
+          isClearable
+          placeholderText="From date"
+          wrapperClassName="min-w-0 flex-1"
+          className="w-full min-w-0 cursor-pointer bg-transparent pr-6 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400 sm:w-[100px] sm:text-xs"
+          popperPlacement="bottom-start"
+          popperClassName="!z-50"
+        />
+      </div>
+
+      <div className="flex h-9 min-w-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
+        <CalendarDays size={13} className="shrink-0 text-slate-500" />
+        <DatePicker
+          selected={toDate}
+          onChange={(date: Date | null) => onToChange(date)}
+          selectsEnd
+          startDate={fromDate ?? undefined}
+          endDate={toDate ?? undefined}
+          minDate={fromDate ?? undefined}
+          dateFormat="dd MMM yy"
+          isClearable
+          placeholderText="To date"
+          wrapperClassName="min-w-0 flex-1"
+          className="w-full min-w-0 cursor-pointer bg-transparent pr-6 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400 sm:w-[100px] sm:text-xs"
           popperPlacement="bottom-end"
+          popperClassName="!z-50"
         />
       </div>
 
@@ -55,8 +72,8 @@ export function MonthYearFilter({
         type="button"
         onClick={onRefresh}
         disabled={isFetching}
-        title="Refresh dashboard"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+        title="Refresh"
+        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
       >
         <RefreshCw
           size={14}

@@ -13,9 +13,14 @@ import {
   PackageCheck,
 } from "lucide-react";
 import { useDashboard } from "@/hooks/useDashboard";
-import { formatCurrency, toArray } from "@/lib/dashboardHelpers";
 import {
-  MonthYearFilter,
+  formatCurrency,
+  formatDateYmd,
+  getCurrentMonthRange,
+  toArray,
+} from "@/lib/dashboardHelpers";
+import {
+  DateRangeFilter,
   DashboardSkeleton,
   DashboardErrorBanner,
   CoreKpiCard,
@@ -55,9 +60,12 @@ function resolveFollowUpStatus(item: DashboardFollowUpItem): {
 }
 
 export default function StaffHome({ user }: StaffHomeProps) {
-  const now = new Date();
-  const [month, setMonth] = useState<number>(now.getMonth() + 1);
-  const [year, setYear] = useState<number>(now.getFullYear());
+  const [fromDate, setFromDate] = useState<Date | null>(
+    () => getCurrentMonthRange().from,
+  );
+  const [toDate, setToDate] = useState<Date | null>(
+    () => getCurrentMonthRange().to,
+  );
 
   const {
     data: response,
@@ -67,8 +75,8 @@ export default function StaffHome({ user }: StaffHomeProps) {
     error,
     refetch,
   } = useDashboard({
-    month,
-    year,
+    from: formatDateYmd(fromDate),
+    to: formatDateYmd(toDate),
   });
 
   if (isLoading && !response) {
@@ -128,7 +136,7 @@ export default function StaffHome({ user }: StaffHomeProps) {
 
   return (
     <main className="mx-auto w-full max-w-[1600px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
-      {/* Header & Global Month/Year Filter */}
+      {/* Header & Global From/To Filter */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -144,11 +152,11 @@ export default function StaffHome({ user }: StaffHomeProps) {
           </p>
         </div>
 
-        <MonthYearFilter
-          month={month}
-          year={year}
-          onMonthChange={setMonth}
-          onYearChange={setYear}
+        <DateRangeFilter
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromChange={setFromDate}
+          onToChange={setToDate}
           onRefresh={() => refetch()}
           isFetching={isFetching}
         />

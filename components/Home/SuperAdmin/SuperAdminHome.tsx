@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import DatePicker from "react-datepicker";
-import "react-datepicker/dist/react-datepicker.css";
 import {
   CalendarDays,
   CheckCircle2,
@@ -16,46 +14,49 @@ import {
   CoreKpiCard,
   DashboardErrorBanner,
   DashboardSkeleton,
+  DateRangeFilter,
   LeadProgressListCard,
   MonthlyRevenueChartCard,
-  MonthYearFilter,
   OrderPaymentSummaryCard,
 } from "@/components/Home/DashboardWidgets";
 import { useDashboard, useStaffLeaderboard } from "@/hooks/useDashboard";
-import { formatCurrency, getInitials, toArray } from "@/lib/dashboardHelpers";
+import {
+  formatCurrency,
+  formatDateYmd,
+  getCurrentMonthRange,
+  getInitials,
+  toArray,
+} from "@/lib/dashboardHelpers";
 import type { DashboardLeaderboardItem } from "@/types/dashboard";
 import type { User } from "@/types/auth";
-
-function formatDateYmd(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
 
 interface SuperAdminHomeProps {
   user: User;
 }
 
 export default function SuperAdminHome({ user }: SuperAdminHomeProps) {
-  const now = new Date();
-  const [month, setMonth] = useState<number>(now.getMonth() + 1);
-  const [year, setYear] = useState<number>(now.getFullYear());
-  const [leaderboardDate, setLeaderboardDate] = useState<Date | null>(
-    () => new Date(),
+  const [fromDate, setFromDate] = useState<Date | null>(
+    () => getCurrentMonthRange().from,
+  );
+  const [toDate, setToDate] = useState<Date | null>(
+    () => getCurrentMonthRange().to,
   );
 
+  const fromStr = formatDateYmd(fromDate);
+  const toStr = formatDateYmd(toDate);
+
   const { data: response, isLoading, isError, error, refetch, isFetching } =
-    useDashboard({ month, year });
+    useDashboard({ from: fromStr, to: toStr });
 
   const {
     data: leaderboardRes,
     isLoading: isLeaderboardLoading,
     isFetching: isLeaderboardFetching,
     isError: isLeaderboardError,
-  } = useStaffLeaderboard(
-    leaderboardDate ? formatDateYmd(leaderboardDate) : undefined,
-  );
+  } = useStaffLeaderboard({
+    from: fromStr,
+    to: toStr,
+  });
 
   if (isLoading && !response) {
     return <DashboardSkeleton />;
@@ -89,7 +90,7 @@ export default function SuperAdminHome({ user }: SuperAdminHomeProps) {
 
   return (
     <main className="mx-auto w-full max-w-[1600px] px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-10">
-      {/* ================= TOP HEADER + GLOBAL MONTH/YEAR FILTER ================= */}
+      {/* ================= TOP HEADER + GLOBAL FROM/TO FILTER ================= */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -106,11 +107,11 @@ export default function SuperAdminHome({ user }: SuperAdminHomeProps) {
           </p>
         </div>
 
-        <MonthYearFilter
-          month={month}
-          year={year}
-          onMonthChange={setMonth}
-          onYearChange={setYear}
+        <DateRangeFilter
+          fromDate={fromDate}
+          toDate={toDate}
+          onFromChange={setFromDate}
+          onToChange={setToDate}
           onRefresh={() => refetch()}
           isFetching={isFetching}
         />
@@ -304,7 +305,7 @@ export default function SuperAdminHome({ user }: SuperAdminHomeProps) {
       <section className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:gap-5">
         {/* STAFF LEADERBOARD */}
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_12px_rgba(15,40,20,0.03)]">
-          <div className="flex flex-col justify-between gap-2.5 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4 sm:px-5">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">
                 Staff Leaderboard
@@ -313,20 +314,6 @@ export default function SuperAdminHome({ user }: SuperAdminHomeProps) {
                 Ranked by revenue, orders, and converted leads
                 {leaderboardPeriodLabel ? ` · ${leaderboardPeriodLabel}` : ""}
               </p>
-            </div>
-
-            <div className="inline-flex h-8 w-fit items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 shadow-xs focus-within:border-[#176b32] focus-within:ring-1 focus-within:ring-[#176b32]/20">
-              <CalendarDays size={13} className="shrink-0 text-slate-500" />
-              <DatePicker
-                selected={leaderboardDate}
-                onChange={(date: Date | null) => setLeaderboardDate(date)}
-                dateFormat="dd MMM yyyy"
-                maxDate={new Date()}
-                isClearable
-                placeholderText="Select date"
-                className="w-[115px] cursor-pointer bg-transparent pr-5 text-[11px] font-medium text-slate-700 outline-none placeholder:text-slate-400"
-                popperPlacement="bottom-end"
-              />
             </div>
           </div>
 

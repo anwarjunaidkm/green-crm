@@ -190,6 +190,17 @@ export interface LeadBasicDetails {
   next_follow_up?: string;
   assigned_to?: string;
   assigned_to_id?: number;
+  product_id?: number | string | null;
+  product_name?: string | null;
+  product?:
+    | string
+    | {
+        id?: number;
+        name?: string;
+        item_code?: string;
+        selling_price?: string | number;
+      }
+    | null;
   created_by?: string;
   created_by_id?: number;
   remarks?: string;
@@ -236,6 +247,15 @@ export interface LeadFollowUpHistoryItem {
 
 export interface ViewLeadData {
   basic_details: LeadBasicDetails;
+  product?:
+    | string
+    | {
+        id?: number;
+        name?: string;
+        item_code?: string;
+        selling_price?: string | number;
+      }
+    | null;
   lead_progress: LeadProgressStep[];
   lead_status_history: LeadProgressStep[];
   update_history: LeadUpdateHistoryItem[];

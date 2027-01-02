@@ -3,8 +3,8 @@
 // ============================================================
 
 export interface DashboardParams {
-  month?: number | string;
-  year?: number | string;
+  from?: string;
+  to?: string;
 }
 
 export interface DashboardSummaryCards {
@@ -217,7 +217,8 @@ export interface DashboardResponse {
 }
 
 export interface StaffLeaderboardParams {
-  date?: string;
+  from?: string;
+  to?: string;
 }
 
 export interface StaffLeaderboardResponse {
@@ -225,7 +226,8 @@ export interface StaffLeaderboardResponse {
   message: string;
   data: {
     period?: {
-      date?: string;
+      from?: string;
+      to?: string;
       label?: string;
     };
     staff_leaderboard?: DashboardLeaderboardItem[];

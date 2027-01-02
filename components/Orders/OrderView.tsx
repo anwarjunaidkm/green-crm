@@ -129,6 +129,10 @@ export default function OrderView({ order }: OrderViewProps) {
     details.order_status?.slug === "order_completed" ||
     (details.order_status?.name || "").toLowerCase().trim() ===
       "order completed";
+  const isPendingForDispatch =
+    details.order_status?.slug === "pending_for_dispatch" ||
+    (details.order_status?.name || "").toLowerCase().trim() ===
+      "pending for dispatch";
 
   return (
     <div className="min-h-full bg-[#f6f8fc] pb-24 lg:pb-8">
@@ -162,28 +166,30 @@ export default function OrderView({ order }: OrderViewProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href={`/orders/${id}/edit`}
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#176b32]"
-            >
-              <Pencil size={14} />
-              Edit
-            </Link>
+          {isPendingForDispatch && (
+            <div className="flex items-center gap-2">
+              <Link
+                href={`/orders/${id}/edit`}
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#176b32]"
+              >
+                <Pencil size={14} />
+                Edit
+              </Link>
 
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteError("");
-                setShowDeleteModal(true);
-              }}
-              title="Delete Order"
-              className="flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-[11px] font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50"
-            >
-              <Trash2 size={14} />
-              Delete
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteError("");
+                  setShowDeleteModal(true);
+                }}
+                title="Delete Order"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-[11px] font-medium text-red-600 transition hover:border-red-300 hover:bg-red-50"
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

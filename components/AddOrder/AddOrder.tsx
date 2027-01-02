@@ -134,6 +134,12 @@ function AddOrderForm({
     remarks: prevDetails?.remarks || "",
   });
 
+  const [productTouched, setProductTouched] = useState(
+    Boolean(prevOrder?.product?.id),
+  );
+  const [unitPriceTouched, setUnitPriceTouched] = useState(
+    Boolean(prevDetails?.unit_price),
+  );
   const [pricingTouched, setPricingTouched] = useState(false);
   const [totalManuallyEdited, setTotalManuallyEdited] = useState(false);
   const [remarksTouched, setRemarksTouched] = useState(
@@ -165,6 +171,62 @@ function AddOrderForm({
     filters.payment_statuses[0]?.value ||
     "";
 
+  const rawLeadProduct =
+    leadBasic?.product ?? leadResponse?.data?.product ?? null;
+  const leadProductObj =
+    rawLeadProduct && typeof rawLeadProduct === "object"
+      ? rawLeadProduct
+      : null;
+  const leadProductName =
+    typeof rawLeadProduct === "string"
+      ? rawLeadProduct.trim()
+      : leadBasic?.product_name?.trim() || "";
+
+  const leadProductIdRaw = leadBasic?.product_id
+    ? String(leadBasic.product_id)
+    : leadProductObj?.id
+      ? String(leadProductObj.id)
+      : "";
+
+  const matchedLeadProduct = filters.products.find((p) => {
+    if (leadProductIdRaw && String(p.id) === leadProductIdRaw) return true;
+    if (
+      leadProductObj?.item_code &&
+      p.item_code.toLowerCase() === leadProductObj.item_code.toLowerCase()
+    ) {
+      return true;
+    }
+    if (
+      leadProductName &&
+      p.name.trim().toLowerCase() === leadProductName.toLowerCase()
+    ) {
+      return true;
+    }
+    return false;
+  });
+
+  const leadProductId = matchedLeadProduct
+    ? String(matchedLeadProduct.id)
+    : leadProductIdRaw;
+
+  const leadProductUnitPrice =
+    matchedLeadProduct?.selling_price !== undefined &&
+    matchedLeadProduct?.selling_price !== null &&
+    matchedLeadProduct?.selling_price !== ""
+      ? String(matchedLeadProduct.selling_price)
+      : leadProductObj?.selling_price !== undefined &&
+          leadProductObj?.selling_price !== null &&
+          leadProductObj?.selling_price !== ""
+        ? String(leadProductObj.selling_price)
+        : "";
+
+  const effectiveProductId = productTouched
+    ? form.product_id
+    : form.product_id || leadProductId;
+  const effectiveUnitPrice = unitPriceTouched
+    ? form.unit_price
+    : form.unit_price || leadProductUnitPrice;
+
   const effectivePaymentMethod = form.payment_method || defaultPaymentMethod;
   const effectivePaymentStatus = form.payment_status || defaultPaymentStatus;
   const effectiveRemarks = remarksTouched
@@ -172,14 +234,14 @@ function AddOrderForm({
     : leadBasic?.remarks || "";
 
   const qtyNum = Math.max(0, Number(form.quantity) || 0);
-  const unitPriceNum = Math.max(0, Number(form.unit_price) || 0);
+  const unitPriceNum = Math.max(0, Number(effectiveUnitPrice) || 0);
   const discountNum = Math.max(0, Number(form.discount) || 0);
   const computedTotal = Math.max(0, qtyNum * unitPriceNum - discountNum);
   const effectiveTotalPrice = totalManuallyEdited
     ? form.total_price
     : !pricingTouched && prevDetails?.total_price
       ? prevDetails.total_price
-      : form.unit_price
+      : effectiveUnitPrice
         ? computedTotal.toFixed(2)
         : "";
 
@@ -189,6 +251,8 @@ function AddOrderForm({
       (p) => String(p.id) === String(productId),
     );
 
+    setProductTouched(true);
+    setUnitPriceTouched(true);
     setPricingTouched(true);
     setTotalManuallyEdited(false);
     setForm((prev) => ({
@@ -217,11 +281,11 @@ function AddOrderForm({
 
     if (name === "total_price") {
       setTotalManuallyEdited(true);
-    } else if (
-      name === "quantity" ||
-      name === "unit_price" ||
-      name === "discount"
-    ) {
+    } else if (name === "unit_price") {
+      setUnitPriceTouched(true);
+      setPricingTouched(true);
+      setTotalManuallyEdited(false);
+    } else if (name === "quantity" || name === "discount") {
       setPricingTouched(true);
       setTotalManuallyEdited(false);
     }
@@ -245,7 +309,7 @@ function AddOrderForm({
   const validate = () => {
     const nextErrors: Record<string, string> = {};
 
-    if (!form.product_id) {
+    if (!effectiveProductId) {
       nextErrors.product_id = "Please select a product";
     }
 
@@ -253,7 +317,7 @@ function AddOrderForm({
       nextErrors.quantity = "Quantity must be at least 1";
     }
 
-    if (form.unit_price === "" || Number(form.unit_price) < 0) {
+    if (effectiveUnitPrice === "" || Number(effectiveUnitPrice) < 0) {
       nextErrors.unit_price = "Enter a valid unit price";
     }
 
@@ -289,9 +353,9 @@ function AddOrderForm({
         previous_order_id: previousOrderIdParam
           ? Number(previousOrderIdParam)
           : null,
-        product_id: Number(form.product_id),
+        product_id: Number(effectiveProductId),
         quantity: Number(form.quantity),
-        unit_price: Number(form.unit_price),
+        unit_price: Number(effectiveUnitPrice),
         discount: Number(form.discount || 0),
         total_price: Number(effectiveTotalPrice),
         delivery_address: form.delivery_address.trim(),
@@ -522,7 +586,7 @@ function AddOrderForm({
                 </label>
                 <select
                   name="product_id"
-                  value={form.product_id}
+                  value={effectiveProductId}
                   onChange={handleProductChange}
                   disabled={isLoadingFilters || isSaving}
                   className={`h-11 w-full rounded-xl border bg-white px-3.5 text-xs text-slate-900 outline-none transition focus:ring-2 ${
@@ -592,7 +656,7 @@ function AddOrderForm({
                     name="unit_price"
                     min={0}
                     step="0.01"
-                    value={form.unit_price}
+                    value={effectiveUnitPrice}
                     onChange={handleChange}
                     disabled={isSaving}
                     placeholder="0.00"

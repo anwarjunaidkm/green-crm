@@ -287,6 +287,8 @@ export const updateLead = async (
     payload.product_id !== ""
   ) {
     body.product_id = Number(payload.product_id);
+  } else if (payload.product_id === null || payload.product_id === "") {
+    body.product_id = null;
   }
 
   const response = await api.put<UpdateLeadResponse>("/update-lead", body);
@@ -1020,18 +1022,18 @@ export const updateCustomer = async (
 
 /**
  * Fetch role-based dashboard data (super_admin or staff)
- * GET /dashboard?month=&year=
+ * GET /dashboard?from=YYYY-MM-DD&to=YYYY-MM-DD
  */
 export const getDashboard = async (
   params?: DashboardParams,
 ): Promise<DashboardResponse> => {
   const queryParams = new URLSearchParams();
 
-  if (params?.month !== undefined && params.month !== "") {
-    queryParams.set("month", String(params.month));
+  if (params?.from) {
+    queryParams.set("from", params.from);
   }
-  if (params?.year !== undefined && params.year !== "") {
-    queryParams.set("year", String(params.year));
+  if (params?.to) {
+    queryParams.set("to", params.to);
   }
 
   const qs = queryParams.toString();
@@ -1042,15 +1044,18 @@ export const getDashboard = async (
 
 /**
  * Fetch Staff Leaderboard (Super Admin Only)
- * GET /dashboard/staff-leaderboard?date=YYYY-MM-DD
+ * GET /dashboard/staff-leaderboard?from=YYYY-MM-DD&to=YYYY-MM-DD
  */
 export const getStaffLeaderboard = async (
   params?: StaffLeaderboardParams,
 ): Promise<StaffLeaderboardResponse> => {
   const queryParams = new URLSearchParams();
 
-  if (params?.date) {
-    queryParams.set("date", params.date);
+  if (params?.from) {
+    queryParams.set("from", params.from);
+  }
+  if (params?.to) {
+    queryParams.set("to", params.to);
   }
 
   const qs = queryParams.toString();
